@@ -10,7 +10,7 @@ let study={version:1,company:"",area:"",job:"",date:new Date().toISOString().sli
 const fmt=n=>Number.isFinite(n)?n.toFixed(2).replace(".",","):"—";
 const actionText=a=>a==="push"?"Empujar":"Tirar";
 const risk=ir=>!Number.isFinite(ir)?{label:"No calculable",cls:"risk-na"}:ir<.85?{label:"Aceptable",cls:"risk-green"}:ir<=1?{label:"Leve",cls:"risk-yellow"}:{label:"Presente",cls:"risk-red"};
-const values=id=>[...document.querySelectorAll("#"+id+" input")].map(x=>Number(x.value)).filter(x=>Number.isFinite(x)&&x.value!=="");
+const values=id=>[...document.querySelectorAll("#"+id+" input")].filter(x=>x.value.trim()!=="").map(x=>Number(x.value)).filter(Number.isFinite);
 const max=a=>a.length?Math.max(...a):null, avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 function setStatus(t){els.status.textContent=t||"";if(t)setTimeout(()=>{if(els.status.textContent===t)els.status.textContent=""},4500)}
 function appNotice(message,title="Aviso"){
