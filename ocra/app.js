@@ -101,7 +101,11 @@ function apply(o){if(!o||!o.values)throw Error("Formato no válido");fields.forE
  }
 }status.textContent="Estudio cargado correctamente."}
 function lookup(table,x){let r=table[0][1];for(const [k,v] of table){if(x>=k)r=v;else break}return r}
-const duration=[[0,.50],[121,.65],[181,.75],[241,.85],[301,.925],[361,.95],[421,1],[480,1.5]];
+// CENEA-ERGOepm OCRA v16: Q32 (función de duración), con TNTR en minutos.
+function durationMultiplier(tntr){
+ const t=Math.max(0,Number(tntr)||0);
+ return 0.008*t-0.00002547*t*t+0.00000002875*t*t*t;
+}
 const recTable={0:1,0.5:1.025,1:1.05,1.5:1.086,2:1.12,2.5:1.16,3:1.20,3.5:1.265,4:1.33,4.5:1.40,5:1.48,5.5:1.58,6:1.70,6.5:1.83,7:2,7.5:2.25,8:2.5,9:3};
 const recAuto={480:[7,6,5,4,3,2,1,0],460:[7,6,5,4,3,2,1],440:[6.5,5.5,4.5,3.5,2.5,1.5,.5],420:[6,5,4,3,2.5,1.5,0],390:[5.5,4.5,3.5,2.5,1.5,.5,0],360:[5,4,3,2,1,0],330:[4.5,3.5,2.5,1.5,.5,0],300:[4,3,2,1,0],270:[3.5,2.5,1.5,.5,0],240:[3,2,1,0],210:[2.5,1.5,.5,0],180:[2,1,0],120:[1,0],0:[0]};
 let recoveryState={method:"schedule",start:"",end:"",minPause:8,pauses:[],mealId:null,lastResult:null};
@@ -927,7 +931,7 @@ function calculate(){
  const recoveryResult=recoveryCalculateAndRender(),autoH=recoveryResult.valid?recoveryResult.hours:recoveryHours(eff,n("numPausas"),meal),rm=recoveryMultiplier(autoH);
  document.getElementById("recAutomatico").textContent=fmt(autoH,1)+" h";
  document.getElementById("recMultAutomatico").textContent=fmt(rm,3);
- const md=lookup(duration,tntr),duracionNota=document.getElementById("duracionNota");document.getElementById("multDuracion").textContent=fmt(md,3);if(duracionNota)duracionNota.innerHTML=tntr<60?'<strong>Nota:</strong> el TNTR es inferior a 60 minutos. Se aplica igualmente un multiplicador de duración de <strong>0,50</strong> como valor de cálculo.':"";
+ const md=durationMultiplier(tntr);document.getElementById("multDuracion").textContent=fmt(md,3);
  const cycles=n("ciclosEfectivos"),obs=n("cicloObservado"),cycle=cycles>0?60*tntr/cycles:0,diff=cycle>0&&obs>0?Math.abs(cycle-obs)/cycle*100:null;
  document.getElementById("cicloNeto").textContent=cycle?fmt(cycle,2):"—";document.getElementById("criterioCicloNota")&&(document.getElementById("criterioCicloNota").innerHTML=cycles>0?"<strong>Criterio utilizado:</strong> se utiliza el <strong>ciclo calculado</strong> porque se han introducido ciclos efectivos.":"<strong>Criterio utilizado:</strong> no se han introducido ciclos efectivos, por lo que se utiliza el <strong>ciclo observado</strong>.");document.getElementById("diferenciaCiclo").textContent=diff===null?"—":fmt(diff,2);document.getElementById("minNoJustificados").textContent=diff===null?"—":fmt(Math.abs(cycle-obs)*cycles/60,2);document.getElementById("alertaCiclo").textContent=diff===null?"—":diff>5?"Revisar: > 5 %":"Concordante: ≤ 5 %";
  const actionCycle=cycles>0?cycle:obs,dxA=n("dxAcciones"),ixA=n("ixAcciones"),dxMin=actionCycle>0?dxA*60/actionCycle:0,ixMin=actionCycle>0?ixA*60/actionCycle:0,dxF=freq(dxMin,form.elements.dxInterrupciones.value==="si"),ixF=freq(ixMin,form.elements.ixInterrupciones.value==="si"),dxF34s=forceInputSeconds("dxFuerza34",actionCycle),dxF57s=forceInputSeconds("dxFuerza57",actionCycle),dxF810s=forceInputSeconds("dxFuerza810",actionCycle),ixF34s=forceInputSeconds("ixFuerza34",actionCycle),ixF57s=forceInputSeconds("ixFuerza57",actionCycle),ixF810s=forceInputSeconds("ixFuerza810",actionCycle),dxF34=actionCycle>0?lookup(force34,dxF34s/actionCycle):0,dxF57=actionCycle>0?lookup(force57,dxF57s/actionCycle):0,dxF810=actionCycle>0?lookup(force810,dxF810s/actionCycle):0,ixF34=actionCycle>0?lookup(force34,ixF34s/actionCycle):0,ixF57=actionCycle>0?lookup(force57,ixF57s/actionCycle):0,ixF810=actionCycle>0?lookup(force810,ixF810s/actionCycle):0,dxForce=forceScore(dxF34s,dxF57s,dxF810s,actionCycle),ixForce=forceScore(ixF34s,ixF57s,ixF810s,actionCycle),dxS=stereo("dx"),ixS=stereo("ix"),a=parseFloat(form.querySelector('[name="compA"]:checked')?.dataset.compA)||0,b=parseFloat(form.querySelector('[name="compB"]:checked')?.dataset.compB)||0,comp=a+b;
@@ -1176,7 +1180,7 @@ function simCalculate(){
  const compA=Number(document.getElementById("simCompA")?.selectedOptions[0]?.dataset.score)||0,compB=Number(document.getElementById("simCompB")?.selectedOptions[0]?.dataset.score)||0,comp=compA+compB;
  const recoveryHours=simRecoveryState.lastResult?.valid&&Number.isFinite(simRecoveryState.lastResult.hours)
    ?Math.min(9,Math.max(0,simRecoveryState.lastResult.hours))
-   :simActualRecoveryHours(),rm=recoveryMultiplier(recoveryHours),md=lookup(duration,tntr);
+   :simActualRecoveryHours(),rm=recoveryMultiplier(recoveryHours),md=durationMultiplier(tntr);
  const dxBase=dxF+dxForce+dxPost.total+comp,ixBase=ixF+ixForce+ixPost.total+comp,dxFinal=dxBase*rm*md,ixFinal=ixBase*rm*md;
  simSetText("simResultDx",fmt(dxFinal,2));simSetText("simResultIx",fmt(ixFinal,2));setRiskBlock("simResultDx",dxFinal);setRiskBlock("simResultIx",ixFinal);setClassificationOutput("simClassificationDx",dxFinal);setClassificationOutput("simClassificationIx",ixFinal);
  simSetText("simFreqDx",fmt(dxF,2));simSetText("simFreqIx",fmt(ixF,2));
@@ -1277,7 +1281,7 @@ function simRecoveryApplyStoredResult(){
    simSetText("simRecoveryScheduleHours","—");
    simSetText("simRecoveryScheduleFactor","—");
  }
- simSetText("simDurationScheduleFactor",fmt(lookup(duration,tntr),3));
+ simSetText("simDurationScheduleFactor",fmt(durationMultiplier(tntr),3));
  const detail=document.getElementById("simRecoveryScheduleDetail");
  if(detail){
    if(result?.valid){
@@ -1317,7 +1321,7 @@ function simRecoveryCalculate(){
  const hours=result.valid?result.hours:null;
  simSetText("simRecoveryScheduleHours",result.valid?fmt(hours,1):"—");
  simSetText("simRecoveryScheduleFactor",result.valid?fmt(recoveryMultiplier(hours),3):"—");
- simSetText("simDurationScheduleFactor",fmt(lookup(duration,tntr),3));
+ simSetText("simDurationScheduleFactor",fmt(durationMultiplier(tntr),3));
  const detail=document.getElementById("simRecoveryScheduleDetail");
  if(detail)detail.innerHTML=result.valid?'<div class="notice">El factor de recuperación se actualiza con las pausas del escenario. El factor de duración se calcula con el TNTR simulado.</div>':'<div class="placeholder">'+escK(result.reason||"Indique inicio y fin del turno.")+'</div>';
  simCalculate();
