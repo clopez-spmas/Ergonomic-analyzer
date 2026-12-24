@@ -344,58 +344,115 @@ function kDataSetRange(ds){
  return {start,end,duration:Math.max(0,end-start),cycles:Math.max(1,Math.floor(kNum(r.cycles,1))),mode:r.mode||"all"};
 }
 function kDataSetMissingMarkers(ds,kind,side){
- const mapping=ds?.mapping||{};
- return kRequired(kind,side).filter(key=>!mapping[key]);
+ const mapping=ds?.mapping||{},markers=new Set(ds?.data?.markers||[]);
+ return kRequired(kind,side).filter(key=>!mapping[key]||!markers.has(mapping[key]));
+}
+function kDataSetHasUsableSamples(ds,kind,side,range){
+ const keys=kRequired(kind,side),frames=ds?.data?.frames||[];
+ const valid=f=>{
+   const [a,b,c]=keys.map(key=>kDataSetPoint(ds,f,key));
+   if(!a||!b||!c)return false;
+   return Number.isFinite(kAngle(a,b,c));
+ };
+ for(let i=0;i<frames.length-1;i++){
+   const a=frames[i],b=frames[i+1];
+   if(Math.min(b.time,range.end)>Math.max(a.time,range.start)&&valid(a)&&valid(b))return true;
+ }
+ return false;
+}
+function kDataSetIssue(ds,kind,side){
+ const missing=kDataSetMissingMarkers(ds,kind,side);
+ if(missing.length)return {state:"missing",missing};
+ const range=kDataSetRange(ds);
+ if(range.duration<=0)return {state:"range",missing:[]};
+ if(!kDataSetHasUsableSamples(ds,kind,side,range))return {state:"tracking",missing:[]};
+ return {state:"ready",missing:[]};
 }
 function kKinoveaCandidates(kind,side){
- return (kinoveaState.dataSets||[]).map(kNormaliseDataSet).filter(ds=>!kDataSetMissingMarkers(ds,kind,side).length&&kDataSetRange(ds).duration>0);
-}
-function kMissingMarkers(kind,side){
- const sets=(kinoveaState.dataSets||[]);
- if(!sets.length)return kRequired(kind,side);
- const available=new Set();
- sets.forEach(ds=>Object.entries(ds.mapping||{}).forEach(([key,value])=>{if(value)available.add(key)}));
- return kRequired(kind,side).filter(key=>!available.has(key));
+ return (kinoveaState.dataSets||[]).map(kNormaliseDataSet).filter(ds=>kDataSetIssue(ds,kind,side).state==="ready");
 }
 function kKinoveaAvailability(kind,side){
- const candidates=kKinoveaCandidates(kind,side);
- if(candidates.length)return {state:"ready",missing:[]};
- const missing=kMissingMarkers(kind,side);
- if(!(kinoveaState.dataSets||[]).length)return {state:"none",missing};
- return {state:"partial",missing};
+ const sets=kinoveaState.dataSets||[];
+ if(!sets.length)return {state:"none",issues:[]};
+ const issues=sets.map(ds=>({ds,...kDataSetIssue(ds,kind,side)}));
+ if(issues.some(issue=>issue.state==="ready"))return {state:"ready",issues};
+ return {state:"partial",issues};
 }
 function kMissingMessage(kind){
  const parts=[];
  ["right","left"].forEach(side=>{
-   const missing=kMissingMarkers(kind,side);
-   if(missing.length)parts.push((side==="right"?"Derecha":"Izquierda")+": faltan "+missing.map(kMarkerLabel).join(", "));
+   const availability=kKinoveaAvailability(kind,side);
+   if(availability.state!=="partial")return;
+   const details=availability.issues.map(({ds,state,missing})=>{
+     const file=ds.fileName||"JSON";
+     if(state==="missing"){
+       const assigned=new Set(Object.values(ds.mapping||{}).filter(Boolean));
+       const unassigned=(ds.data?.markers||[]).filter(marker=>!assigned.has(marker)).length;
+       return file+": faltan o no están asignados "+missing.map(kMarkerLabel).join(", ")+
+         (unassigned?" ("+unassigned+" marcador(es) sin asignar; revise la correspondencia anatómica)":" (todos los marcadores disponibles están asignados; revise o complete el seguimiento)");
+     }
+     if(state==="range")return file+": periodo de análisis sin duración válida";
+     return file+": los marcadores están asignados, pero no hay dos fotogramas consecutivos con coordenadas articulares válidas en el periodo";
+   });
+   parts.push((side==="right"?"Derecha":"Izquierda")+": "+details.join("; "));
  });
  return parts.length
-  ?"No se puede estudiar completamente la postura de "+(kind==="shoulder"?"hombro":kind==="elbow"?"codo":"muñeca")+" en "+parts.join(" · ")+"."
+  ?"No se puede estudiar la postura de "+(kind==="shoulder"?"hombro":kind==="elbow"?"codo":"muñeca")+" con Kinovea en los siguientes lados: "+parts.join(" · ")+". Los tres puntos requeridos deben estar en un mismo JSON."
   :"";
 }
-function parseKinovea(raw){
- const ts=raw?.data?.timeseries||raw?.timeseries||{};
- const names=Object.keys(ts);
- if(!names.length)throw Error("El JSON no contiene data.timeseries de Kinovea.");
- const series=ts;
- const first=series[names[0]]||{};
- const time=Array.isArray(first.time)?first.time:[];
- const frames=time.map((t,i)=>{
-   const landmarks={};
-   names.forEach(name=>{
-     const s=series[name]||{}, d=s.data?.["0"]?.[i], x=Array.isArray(d)?d[0]:s.x?.[i], y=Array.isArray(d)?d[1]:s.y?.[i];
-     if(Number.isFinite(Number(x))&&Number.isFinite(Number(y)))landmarks[name]={x:Number(x),y:Number(y)};
-   });
-   return {index:i,time:Number(t)||0,landmarks};
+// Kinovea 2024.1.1 exporta una lista de series con name. Las versiones
+// anteriores del importador también admitían objetos indexados por nombre.
+function kSeriesEntries(ts){
+ if(!ts||typeof ts!=="object")return [];
+ const used=new Set();
+ return Object.entries(ts).map(([key,series])=>{
+   const base=(Array.isArray(ts)?String(series?.name||"").trim():key)||"Marcador "+(Number(key)+1);
+   let name=base,suffix=2;
+   while(used.has(name))name=base+" ("+(suffix++)+")";
+   used.add(name);
+   return {key,name,series};
  });
- const duration=frames.length?Math.max(...frames.map(f=>f.time)):0;
+}
+function kCoordinate(value){
+ return (typeof value==="number"||(typeof value==="string"&&value.trim()!==""))&&Number.isFinite(Number(value));
+}
+function parseKinovea(raw){
+ const entries=kSeriesEntries(raw?.data?.timeseries||raw?.timeseries);
+ if(!entries.length)throw Error("El JSON no contiene data.timeseries de Kinovea.");
+ const timeSet=new Set(),firstTime=entries.find(e=>Array.isArray(e.series?.time)&&e.series.time.length)?.series.time||[];
+ const tracks=entries.map(({name,series:s})=>{
+   const samples=new Map(),times=Array.isArray(s?.time)?s.time:firstTime;
+   times.forEach((t,i)=>{
+     if(!kCoordinate(t))return;
+     const time=Number(t);timeSet.add(time);
+     const d=s?.data?.["0"]?.[i],x=Array.isArray(d)?d[0]:s?.x?.[i],y=Array.isArray(d)?d[1]:s?.y?.[i];
+     if(kCoordinate(x)&&kCoordinate(y))samples.set(time,{x:Number(x),y:Number(y)});
+   });
+   return {name,samples};
+ });
+ const frames=[...timeSet].sort((a,b)=>a-b).map((time,index)=>{
+   const landmarks=Object.fromEntries(tracks.filter(track=>track.samples.has(time)).map(track=>[track.name,track.samples.get(time)]));
+   return {index,time,landmarks};
+ });
+ if(!frames.length)throw Error("El JSON de Kinovea no contiene tiempos válidos.");
+ const duration=Math.max(0,frames[frames.length-1].time);
  return {
    producer:raw?.metadata?.producer||raw?.metadata?.Producer||"Kinovea",
-   fps:kNum(raw?.metadata?.fps||raw?.metadata?.frameRate,0),
+   fps:kNum(raw?.metadata?.fps||raw?.metadata?.frameRate||raw?.metadata?.captureFramerate,0),
    imageSize:raw?.metadata?.imageSize||null,
-   markers:names,frameCount:frames.length,duration,frames
+   markers:entries.map(e=>e.name),frameCount:frames.length,duration,frames
  };
+}
+// Repara los estudios guardados con los identificadores numéricos antiguos,
+// utilizando su JSON original y sin inferir ninguna asignación anatómica.
+function kRestoreDataSet(ds){
+ const raw=ds?.rawJson,ts=raw?.data?.timeseries||raw?.timeseries;
+ if(Array.isArray(ts)&&ds.data?.markers?.length===ts.length&&ds.data.markers.every((marker,i)=>marker===String(i))){
+   const entries=kSeriesEntries(ts),names=new Map(entries.map(e=>[e.key,e.name]));
+   const data=parseKinovea(raw);
+   ds={...ds,data,mapping:Object.fromEntries(Object.entries(ds.mapping||{}).map(([key,marker])=>[key,names.get(marker)||marker]))};
+ }
+ return kNormaliseDataSet(ds);
 }
 function escK(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
 function kPoint(frame,key){for(const ds of kinoveaState.dataSets||[]){const marker=ds.mapping?.[key];if(marker&&ds.data?.frames?.[frame.index]?.landmarks?.[marker])return ds.data.frames[frame.index].landmarks[marker]}const marker=kinoveaState.mapping?.[key];return marker?frame.landmarks[marker]:null}
@@ -455,7 +512,7 @@ function renderKinovea(){
   const jointOptions=KPOINTS.map(([key,label])=>'<option value="'+escK(key)+'">'+escK(label)+'</option>').join("");
   const markerRows=(ds.data.markers||[]).map(marker=>{
     const selected=Object.entries(ds.mapping||{}).find(([,value])=>value===marker)?.[0]||"";
-    return '<div class="marker-row"><label>Marcador '+escK(marker)+'</label><select data-kset="'+di+'" data-kmarker="'+escK(marker)+'"><option value="">-- no asignar --</option>'+jointOptions+'</select></div>';
+    return '<div class="marker-row"><label>'+escK(marker)+'</label><select data-kset="'+di+'" data-kmarker="'+escK(marker)+'"><option value="">-- no asignar --</option>'+jointOptions+'</select></div>';
   }).join("");
   return '<div class="calculation-box kinovea-json-card"><div class="kinovea-json-heading"><span>JSON '+(di+1)+'</span><strong>'+escK(ds.fileName)+'</strong></div>'+
    '<p>Cada archivo se analiza de forma independiente. Indique, si procede, la tarea/fase observada.</p>'+
@@ -683,7 +740,7 @@ function kManualControls(kind,side,threshold){
  const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°";
  const scoreLabel=kind==="shoulder"?"Puntuación hombro":kind==="elbow"?"Puntuación codo":"Puntuación muñeca";
  const scoreId="postureSideScore_"+kind+"_"+side;
- return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · faltan marcadores":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+fmt(p.flex,2).replace(",",".")+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+fmt(kPostureSideScore(kind,side),2)+'</output></div></div></fieldset>';
+ return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · no evaluable (ver aviso)":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+fmt(p.flex,2).replace(",",".")+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+fmt(kPostureSideScore(kind,side),2)+'</output></div></div></fieldset>';
 }
 function initPostureInputMode(){
  const el=document.getElementById("postureModo");if(!el)return;
@@ -702,11 +759,11 @@ function kPanel(kind,title,defaultThreshold){
  ensurePostureSourcesAvailable();
  const missing=kMissingMessage(kind);
  const warning=postureStudyMode()==="manual"
-  ?'<div class="notice"><strong>Modo manual:</strong> la postura se estudiará mediante los datos introducidos por el usuario. Los datos de Kinovea no se utilizarán para este cálculo.</div>'
+  ?'<div class="notice"><strong>Modo manual:</strong> la postura se estudiará mediante los datos introducidos por el usuario. Los datos de Kinovea no se utilizarán para este cálculo.</div>'+(kinoveaState.data&&missing?'<div class="notice">'+escK(missing)+'</div>':"")
   :!kinoveaState.data
    ?'<div class="notice"><strong>Kinovea:</strong> no hay ningún JSON cargado. Puede introducir los datos MANUALMENTE.</div>'
    :missing
-    ?'<div class="notice"><strong>JSON de Kinovea cargado.</strong> '+missing+' El lado que no disponga de todos los marcadores se puede estudiar MANUALMENTE.</div>'
+    ?'<div class="notice"><strong>JSON de Kinovea cargado.</strong> '+escK(missing)+' Los lados no evaluables con Kinovea se pueden estudiar MANUALMENTE.</div>'
     :'<div class="notice"><strong>Kinovea disponible.</strong> Los datos se utilizan por defecto cuando están disponibles. Puede cambiar cualquier lado a MANUAL si los datos no son adecuados para el análisis.</div>';
  const manualDuration="";
  const modeId="postureModo"+kind.charAt(0).toUpperCase()+kind.slice(1);
@@ -804,7 +861,10 @@ function postureScores(){
 function restoreKinoveaState(saved){
  kinoveaState={...kinoveaState,...saved,videoUrl:""};
  if(saved.range)kinoveaState.range={...{mode:"all",start:0,end:0,cycles:1},...saved.range};
- if(saved.dataSets)kinoveaState.dataSets=saved.dataSets.map(kNormaliseDataSet);
+ if(saved.dataSets){
+  kinoveaState.dataSets=saved.dataSets.map(kRestoreDataSet);
+  kinoveaState.data=kinoveaState.dataSets[0]?.data||null;
+ }
  if(saved.shoulder)kinoveaState.shoulder=saved.shoulder;if(saved.elbow)kinoveaState.elbow=saved.elbow;if(saved.wrist)kinoveaState.wrist=saved.wrist;
  if(saved.postureManual)kinoveaState.postureManual={...ensureManualPosture(),...saved.postureManual};
  ensureManualPosture();
