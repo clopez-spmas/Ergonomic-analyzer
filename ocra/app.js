@@ -82,7 +82,7 @@ const values=()=>{const o={savedAt:new Date().toISOString(),values:{},kinovea:{.
  const changed=simStateHasChanges(baseline,current)||simRecoveryHasChanges(simulationState.recoveryBaseline,simRecoveryState);
  if(changed)o.simulation={version:2,timeReference:"cycle",baseline:simClone(baseline),current:simClone(current),recoveryBaseline:simClone(simulationState.recoveryBaseline||{}),recovery:simClone(simRecoveryState)};
 }return o};
-function apply(o){if(!o||!o.values)throw Error("Formato no válido");fields.forEach(f=>{if(!(f.name in o.values))return;if(f.type==="checkbox")f.checked=!!o.values[f.name];else if(f.type==="radio")f.checked=String(o.values[f.name]??"")===String(f.value);else f.value=o.values[f.name]??""});
+function apply(o){if(!o||!o.values)throw Error("Formato no válido");if(form.elements.recoveryInCycle)form.elements.recoveryInCycle.checked=o.values.recoveryInCycle===true;fields.forEach(f=>{if(!(f.name in o.values))return;if(f.type==="checkbox")f.checked=!!o.values[f.name];else if(f.type==="radio")f.checked=String(o.values[f.name]??"")===String(f.value);else f.value=o.values[f.name]??""});
 ["compA","compB"].forEach(name=>{
  const value=o.values[name];
  if(value===undefined)return;
@@ -1019,7 +1019,7 @@ function calculate(){
  recoveryState.start=form.elements.horaInicio?.value||recoveryState.start||"";
  recoveryState.end=form.elements.horaFin?.value||recoveryState.end||"";
  recoveryState.minPause=8;
- const recoveryResult=recoveryCalculateAndRender(),autoH=recoveryResult.valid?recoveryResult.hours:recoveryHours(eff,n("numPausas"),meal),rm=recoveryMultiplier(autoH);
+ const recoveryResult=recoveryCalculateAndRender(),autoH=form.elements.recoveryInCycle?.checked?0:recoveryResult.valid?recoveryResult.hours:recoveryHours(eff,n("numPausas"),meal),rm=recoveryMultiplier(autoH);
  document.getElementById("recAutomatico").textContent=fmt(autoH,1)+" h";
  document.getElementById("recMultAutomatico").textContent=fmt(rm,3);
  const md=durationMultiplier(tntr);document.getElementById("multDuracion").textContent=fmt(md,3);
@@ -1330,7 +1330,7 @@ function simCalculate(){
  const dxForce=forceScore(dxF34s,dxF57s,dxF810s,cycle),ixForce=forceScore(ixF34s,ixF57s,ixF810s,cycle);
  const dxPost=simPostureSide("right",tntr),ixPost=simPostureSide("left",tntr);
  const compA=Number(document.getElementById("simCompA")?.selectedOptions[0]?.dataset.score)||0,compB=Number(document.getElementById("simCompB")?.selectedOptions[0]?.dataset.score)||0,comp=compA+compB;
- const recoveryHours=simRecoveryState.lastResult?.valid&&Number.isFinite(simRecoveryState.lastResult.hours)
+ const recoveryHours=simRecoveryState.inCycle?0:simRecoveryState.lastResult?.valid&&Number.isFinite(simRecoveryState.lastResult.hours)
    ?Math.min(9,Math.max(0,simRecoveryState.lastResult.hours))
    :simActualRecoveryHours(),rm=recoveryMultiplier(recoveryHours),md=durationMultiplier(tntr);
  const dxIssues=simExposureIssue("Dx",cycle),ixIssues=simExposureIssue("Ix",cycle);
@@ -1358,7 +1358,7 @@ function simStateHasChanges(baseline,current){
 }
 function simRecoveryHasChanges(a,b){
  if(!a||!b)return false;
- const normal=x=>JSON.stringify({start:x.start||"",end:x.end||"",pauses:x.pauses||[]});
+ const normal=x=>JSON.stringify({start:x.start||"",end:x.end||"",pauses:x.pauses||[],inCycle:x.inCycle===true});
  return normal(a)!==normal(b);
 }
 function simSavedHasChanges(saved){
@@ -1397,13 +1397,12 @@ function simRenderChanged(){
  });
  const recoveryBaseline=simulationState.recoveryBaseline, recoveryCurrent=simulationState.recoveryCurrent||simRecoveryState;
  if(recoveryBaseline){
-   const a=JSON.stringify({start:recoveryBaseline.start,end:recoveryBaseline.end,pauses:recoveryBaseline.pauses||[]});
-   const b=JSON.stringify({start:recoveryCurrent.start,end:recoveryCurrent.end,pauses:recoveryCurrent.pauses||[]});
-   if(a!==b)rows.push("<div><strong>Pausas y recuperación</strong><span>Se han modificado el horario o las pausas del escenario</span></div>");
+   if(simRecoveryHasChanges(recoveryBaseline,recoveryCurrent))rows.push("<div><strong>Pausas y recuperación</strong><span>Se ha modificado el horario, las pausas o la recuperación dentro del ciclo</span></div>");
  }
  box.innerHTML=rows.length?rows.join(""):'<div class="placeholder">No se han realizado cambios.</div>';
 }
 function simRecoveryRenderInputs(){
+ const inCycle=document.getElementById("simRecoveryInCycle");if(inCycle)inCycle.checked=simRecoveryState.inCycle===true;
  const tbody=document.getElementById("simRecoveryPausesBody");if(!tbody)return;
  const rows=simRecoveryState.pauses||[];
  tbody.innerHTML=rows.map((p,i)=>'<tr><td>'+(i+1)+'</td><td><select data-sim-recovery-type="'+i+'"><option value="pause" '+(p.type==="pause"?"selected":"")+'>Pausa habitual</option><option value="meal" '+(p.type==="meal"?"selected":"")+'>Comida</option></select></td><td><input type="time" data-sim-recovery-start="'+i+'" value="'+escK(p.start||"")+'"></td><td><input type="time" data-sim-recovery-end="'+i+'" value="'+escK(p.end||"")+'"></td><td><input type="checkbox" data-sim-recovery-habitual="'+i+'" '+(p.habitual!==false?"checked":"")+'></td><td><button type="button" class="toolbar-btn" data-sim-recovery-remove="'+i+'">Eliminar</button></td></tr>').join("")||'<tr><td colspan="6">No hay pausas añadidas.</td></tr>';
@@ -1429,7 +1428,10 @@ function simRecoveryApplyStoredResult(){
  simSet("simTNTR",fmt(tntr,1));
  simSetText("simShiftDuration",fmt(shift,1));
  simSetText("simNonRep",fmt(nonRep,1));
- if(result?.valid){
+ if(simRecoveryState.inCycle){
+   simSetText("simRecoveryScheduleHours",fmt(0,1));
+   simSetText("simRecoveryScheduleFactor",fmt(1,3));
+ }else if(result?.valid){
    simSetText("simRecoveryScheduleHours",fmt(result.hours,1));
    simSetText("simRecoveryScheduleFactor",fmt(recoveryMultiplier(result.hours),3));
  }else{
@@ -1439,7 +1441,9 @@ function simRecoveryApplyStoredResult(){
  simSetText("simDurationScheduleFactor",fmt(durationMultiplier(tntr),3));
  const detail=document.getElementById("simRecoveryScheduleDetail");
  if(detail){
-   if(result?.valid){
+   if(simRecoveryState.inCycle){
+     detail.innerHTML='<div class="notice">Recuperación dentro del ciclo: multiplicador 1,00 según la casilla F35 de CENEA.</div>';
+   }else if(result?.valid){
      const meal=result.meal?"Comida válida: "+recoveryMinutesToTime(recoveryTimeToMinutes(domStart)+result.meal.start)+"–"+recoveryMinutesToTime(recoveryTimeToMinutes(domStart)+result.meal.end)+" ("+fmt(result.meal.duration,0)+" min).":"No hay comida ≥30 min; cualquier comida corta se trata como pausa.";
      detail.innerHTML='<div class="notice"><strong>Datos iniciales del estudio.</strong> '+meal+' Las horas sin recuperación adecuada y los factores corresponden al escenario cargado. Al modificar horario o pausas se recalcularán automáticamente.</div>';
    }else{
@@ -1473,12 +1477,12 @@ function simRecoveryCalculate(){
    simSetText("simShiftDuration","—");
    simSetText("simNonRep",fmt(n("noRepetitivo"),1));
  }
- const hours=result.valid?result.hours:null;
- simSetText("simRecoveryScheduleHours",result.valid?fmt(hours,1):"—");
- simSetText("simRecoveryScheduleFactor",result.valid?fmt(recoveryMultiplier(hours),3):"—");
+ const hours=simRecoveryState.inCycle?0:result.valid?result.hours:null;
+ simSetText("simRecoveryScheduleHours",Number.isFinite(hours)?fmt(hours,1):"—");
+ simSetText("simRecoveryScheduleFactor",Number.isFinite(hours)?fmt(recoveryMultiplier(hours),3):"—");
  simSetText("simDurationScheduleFactor",fmt(durationMultiplier(tntr),3));
  const detail=document.getElementById("simRecoveryScheduleDetail");
- if(detail)detail.innerHTML=result.valid?'<div class="notice">El factor de recuperación se actualiza con las pausas del escenario. El factor de duración se calcula con el TNTR simulado.</div>':'<div class="placeholder">'+escK(result.reason||"Indique inicio y fin del turno.")+'</div>';
+ if(detail)detail.innerHTML=simRecoveryState.inCycle?'<div class="notice">Recuperación dentro del ciclo: multiplicador 1,00 según la casilla F35 de CENEA.</div>':result.valid?'<div class="notice">El factor de recuperación se actualiza con las pausas del escenario. El factor de duración se calcula con el TNTR simulado.</div>':'<div class="placeholder">'+escK(result.reason||"Indique inicio y fin del turno.")+'</div>';
  simCalculate();
 }
 function simRecoveryInitFromStudy(){
@@ -1492,6 +1496,7 @@ function simRecoveryInitFromStudy(){
    end:sourceEnd,
    minPause:8,
    pauses:sourcePauses,
+   inCycle:!!form.elements.recoveryInCycle?.checked,
    mealId:recoveryState.mealId??null,
    lastResult:sourceResult,
    inherited:true,
@@ -1505,6 +1510,8 @@ function simRecoveryInitFromStudy(){
  simRecoveryApplyStoredResult();
 }
 function simRecoveryInit(){
+ const inCycle=document.getElementById("simRecoveryInCycle");
+ inCycle?.addEventListener("change",()=>{simRecoveryState.inCycle=inCycle.checked;dirty=true;simRecoveryCalculate()});
  const add=document.getElementById("simAddRecoveryPauseBtn");
  document.getElementById("simRecoveryStart")?.addEventListener("change",()=>{simRecoveryState.start=document.getElementById("simRecoveryStart").value;dirty=true;simRecoveryCalculate();});
  document.getElementById("simRecoveryEnd")?.addEventListener("change",()=>{simRecoveryState.end=document.getElementById("simRecoveryEnd").value;dirty=true;simRecoveryCalculate();});
@@ -1782,6 +1789,8 @@ function ocraPrepareHelp(root=document){
  });
 }
 function ocraInitHelp(){
+ const cycleHelp=document.getElementById("ocraCycleRecoveryHelp")?.content?.firstElementChild;
+ if(cycleHelp)document.querySelectorAll("[data-ocra-cycle-recovery-help]").forEach(trigger=>trigger.addEventListener("click",()=>ocraOpenHelp("Recuperación dentro del ciclo",cycleHelp,trigger)));
  document.querySelectorAll("[data-ocra-manual-help]").forEach(el=>el.innerHTML=manualReferenceMarkup());
  ocraPrepareHelp(document);
 }
