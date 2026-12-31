@@ -20,6 +20,11 @@
 .ocra-manual-reference .ocra-help-row{margin:6px 0}
 .ocra-bottom-nav{justify-content:flex-end;flex-wrap:wrap;margin:25px 0 20px;gap:10px}
 .ocra-bottom-nav [hidden]{display:none!important}
+.ocra-extra-actions{position:relative;margin-right:auto}
+.ocra-extra-actions summary{list-style:none;display:inline-block}
+.ocra-extra-actions summary::-webkit-details-marker{display:none}
+.ocra-extra-menu{display:flex;flex-direction:column;gap:8px;position:absolute;bottom:calc(100% + 8px);left:0;min-width:220px;background:#fff;border:1px solid #d8e0e8;border-radius:8px;padding:12px;box-shadow:0 2px 8px #0002;z-index:10}
+.ocra-extra-menu a{text-align:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -30,20 +35,9 @@
   <p>Estudio de movimientos repetitivos y exposición de la extremidad superior.</p>
 </header>
 
-<div class="screen-nav" aria-label="Estado del estudio">
-  <button type="button" id="homeBtn" class="nav-secondary">Inicio</button>
-  <div class="screen-counter" id="screenCounter">Pantalla 1 de 13</div>
-</div>
+<div class="screen-counter" id="screenCounter">Pantalla 1 de 13</div>
 
-<section class="study-toolbar">
-  <button type="button" id="saveBtn" class="toolbar-btn">Guardar estudio</button>
-  <button type="button" id="loadBtn" class="toolbar-btn">Cargar estudio</button>
-  <button type="button" id="newBtn" class="toolbar-btn">Nuevo estudio</button>
-  <button type="button" id="simulationBtn" class="toolbar-btn">Ir a simulación</button>
-  <button type="button" id="wordTablesBtn" class="toolbar-btn">Tablas para Word</button>
-  <a class="toolbar-btn" href="../documentacion/Instrucciones_OCRA_Una_Tarea.pdf" target="_blank" rel="noopener">Instrucciones de uso</a>
-  <input type="file" id="fileInput" accept=".json,application/json" hidden>
-</section>
+
 <div id="status" class="status" role="status" aria-live="polite"></div>
 
 <section id="ocraDirectAccess" class="card ocra-direct-access" aria-labelledby="ocraDirectAccessTitle" hidden>
@@ -637,10 +631,21 @@
   </div>
 </section>
 </form>
-<nav class="screen-nav ocra-bottom-nav" aria-label="Navegación del estudio">
+<nav class="screen-nav ocra-bottom-nav" aria-label="Acciones del estudio">
+  <details class="ocra-extra-actions">
+    <summary class="nav-secondary">Otras opciones</summary>
+    <div class="ocra-extra-menu">
+      <button type="button" id="homeBtn" class="nav-secondary">Volver a modalidades</button>
+      <button type="button" id="newBtn" class="toolbar-btn">Nuevo estudio</button>
+      <a class="toolbar-btn" href="../documentacion/Instrucciones_OCRA_Una_Tarea.pdf" target="_blank" rel="noopener">Instrucciones de uso</a>
+    </div>
+  </details>
   <button type="button" id="prevBtn" class="nav-secondary">Anterior</button>
   <button type="button" id="directAccessBtn" class="nav-secondary" aria-controls="ocraDirectAccess" aria-expanded="false">Accesos directos</button>
   <button type="button" id="nextBtn" class="nav-primary">Siguiente</button>
+  <button type="button" id="saveBtn" class="toolbar-btn">Guardar estudio</button>
+  <button type="button" id="loadBtn" class="toolbar-btn">Cargar estudio</button>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
 </nav>
 <script src="../app.js"></script>
 </body>
