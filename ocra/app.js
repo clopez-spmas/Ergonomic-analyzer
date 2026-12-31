@@ -9,9 +9,89 @@ function initNavigation(){
  const counter=document.getElementById("screenCounter");
  const prev=document.getElementById("prevBtn");
  const next=document.getElementById("nextBtn");
+ const directBtn=document.getElementById("directAccessBtn");
+ const directPanel=document.getElementById("ocraDirectAccess");
+ const directGrid=document.getElementById("ocraDirectAccessGrid");
+ const directTitle=document.getElementById("ocraDirectAccessTitle");
  let current=0;
+ let directOpen=false,returnToRecovery=false;
+
+ function closeDirectAccess(){
+   directOpen=false;
+   if(directPanel)directPanel.hidden=true;
+   if(directBtn){directBtn.textContent="Accesos directos";directBtn.setAttribute("aria-expanded","false");}
+   prev.hidden=false;
+   next.hidden=false;
+ }
+
+ function showDirectAccess(){
+   if(!directPanel||directOpen)return;
+   returnToRecovery=!!recoveryScreen?.classList.contains("active");
+   screens.forEach(screen=>screen.classList.remove("active"));
+   if(recoveryScreen){recoveryScreen.hidden=true;recoveryScreen.classList.remove("active");}
+   directOpen=true;
+   directPanel.hidden=false;
+   directBtn.textContent="Volver al apartado";
+   directBtn.setAttribute("aria-expanded","true");
+   counter.textContent="Accesos directos";
+   prev.hidden=true;
+   next.hidden=true;
+   directTitle?.focus();
+   window.scrollTo({top:0,behavior:"smooth"});
+ }
+
+ function returnFromDirectAccess(){
+   if(returnToRecovery)showSimulationRecovery();else renderNavigation();
+   directBtn?.focus();
+ }
+
+ function buildDirectAccess(){
+   if(!directGrid)return;
+   const descriptions={
+     "Identificación del estudio":"Empresa, puesto y tarea evaluada.",
+     "Jornada y tiempos de trabajo":"Horario y tiempos de trabajo.",
+     "Pausas y recuperación":"Pausas, comida y recuperación.",
+     "Tiempo neto de trabajo repetitivo (TNTR)":"Tiempo disponible para el trabajo repetitivo.",
+     "Ciclos":"Ciclos efectivos y duración del ciclo.",
+     "Duración de la exposición":"Factor de duración de la tarea.",
+     "Acciones técnicas":"Acciones por ciclo y frecuencia.",
+     "Fuerza":"Duración de cada nivel de fuerza.",
+     "Vídeos y archivos Kinovea":"Selección de vídeos y archivos JSON.",
+     "Asignación de marcadores":"Correspondencia anatómica y periodo de análisis.",
+     "Datos importados de Kinovea":"Revisión de los datos importados.",
+     "Postura de hombro":"Evaluación de hombro por extremidad.",
+     "Postura de codo":"Evaluación de codo por extremidad.",
+     "Postura de muñeca":"Evaluación de muñeca por extremidad.",
+     "Mano - dedo":"Agarres y exposición de mano y dedo.",
+     "Estereotipia":"Repetición de acciones y ciclo.",
+     "Factor complementario":"Factores complementarios de la tarea.",
+     "Cálculo y resultado final":"Índices, niveles de riesgo y probabilidad de TME.",
+     "Simulación":"Simular mejoras y comprobar el efecto sobre los índices.",
+     "Tablas para informe Word":"Consultar y copiar las tablas del estudio."
+   };
+   screens.forEach((screen,index)=>{
+     const title=screen.querySelector(".screen-title h2")?.textContent.trim()||"Pantalla "+(index+1);
+     const shortcut=screen.dataset.screen==="15"?["✓","Resultado"]:screen.dataset.screen==="16"?["↗","Simulación"]:screen.id==="ocraReportTablesScreen"?["▣","Informe Word"]:null;
+     const card=document.createElement("button"),number=document.createElement("span"),body=document.createElement("span"),heading=document.createElement("strong"),description=document.createElement("small");
+     card.type="button";card.className="dashboard-card"+(shortcut?" dashboard-result-shortcut":"");
+     number.className="dashboard-number";number.textContent=shortcut?shortcut[0]:String(index+1);number.setAttribute("aria-hidden","true");
+     heading.textContent=title;description.textContent=descriptions[title]||"";
+     body.append(heading,description);
+     if(shortcut){const label=document.createElement("em");label.textContent=shortcut[1];body.append(label);}
+     card.append(number,body);
+     card.addEventListener("click",()=>{
+       if(screen.id==="ocraReportTablesScreen")renderWordTables();
+       show(index);
+       const target=screen.querySelector(".screen-title h2");
+       if(target){target.setAttribute("tabindex","-1");target.focus({preventScroll:true});}
+     });
+     directGrid.append(card);
+   });
+ }
+
 
  function renderNavigation(){
+   closeDirectAccess();
    current=Math.max(0,Math.min(screens.length-1,current));
    screens.forEach((screen,index)=>screen.classList.toggle("active",index===current));
    if(recoveryScreen){
@@ -38,6 +118,7 @@ function initNavigation(){
 
  function showSimulationRecovery(){
    if(!recoveryScreen)return;
+   closeDirectAccess();
    screens.forEach(screen=>screen.classList.remove("active"));
    recoveryScreen.hidden=false;
    recoveryScreen.classList.add("active");
@@ -63,6 +144,8 @@ function initNavigation(){
    if(index>=0)show(index);
  }
 
+ buildDirectAccess();
+ directBtn?.addEventListener("click",()=>directOpen?returnFromDirectAccess():showDirectAccess());
  prev.addEventListener("click",()=>navigate(-1));
  next.addEventListener("click",()=>navigate(1));
 

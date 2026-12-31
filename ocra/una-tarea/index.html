@@ -32,6 +32,7 @@
   <button type="button" id="homeBtn" class="nav-secondary">Inicio</button>
   <div class="screen-counter" id="screenCounter">Pantalla 1 de 17</div>
   <button type="button" id="prevBtn" class="nav-secondary">Anterior</button>
+  <button type="button" id="directAccessBtn" class="nav-secondary" aria-controls="ocraDirectAccess" aria-expanded="false">Accesos directos</button>
   <button type="button" id="nextBtn" class="nav-primary">Siguiente</button>
 </nav>
 
@@ -45,6 +46,11 @@
   <input type="file" id="fileInput" accept=".json,application/json" hidden>
 </section>
 <div id="status" class="status" role="status" aria-live="polite"></div>
+
+<section id="ocraDirectAccess" class="card ocra-direct-access" aria-labelledby="ocraDirectAccessTitle" hidden>
+  <h2 id="ocraDirectAccessTitle" tabindex="-1">Accesos directos</h2>
+  <div id="ocraDirectAccessGrid" class="dashboard-grid"></div>
+</section>
 
 <form id="ocraForm" novalidate>
 
