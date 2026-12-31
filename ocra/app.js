@@ -1649,6 +1649,13 @@ function initSimulation(){
 }
 
 function initCore(){
+["dx","ix"].forEach(prefix=>{
+ const none=form.elements[prefix+"StereoReviewed"];
+ if(!none)return;
+ const factors=["CycleOver15","Cycle815","Cycle8","Half","Almost"].map(key=>form.elements[prefix+"Stereo"+key]).filter(Boolean);
+ none.addEventListener("change",()=>{if(none.checked)factors.forEach(el=>el.checked=false);markDirty()});
+ factors.forEach(el=>el.addEventListener("change",()=>{if(el.checked)none.checked=false;markDirty()}));
+});
 document.querySelectorAll("[data-ocra-zero-force]").forEach(button=>button.addEventListener("click",()=>{
  const prefix=button.dataset.ocraZeroForce;
  ["Fuerza34","Fuerza57","Fuerza810"].forEach(key=>{form.elements[prefix+key].value="0"});
