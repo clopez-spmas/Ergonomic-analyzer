@@ -185,12 +185,12 @@ const values=()=>{const o={savedAt:new Date().toISOString(),values:{},kinovea:{.
  const changed=simStateHasChanges(baseline,current)||simRecoveryHasChanges(simulationState.recoveryBaseline,simRecoveryState);
  if(changed)o.simulation={version:2,timeReference:"cycle",baseline:simClone(baseline),current:simClone(current),recoveryBaseline:simClone(simulationState.recoveryBaseline||{}),recovery:simClone(simRecoveryState)};
 }return o};
-function apply(o){if(!o||!o.values)throw Error("Formato no válido");if(form.elements.recoveryInCycle)form.elements.recoveryInCycle.checked=o.values.recoveryInCycle===true;fields.forEach(f=>{if(!(f.name in o.values))return;if(f.type==="checkbox")f.checked=!!o.values[f.name];else if(f.type==="radio")f.checked=String(o.values[f.name]??"")===String(f.value);else f.value=o.values[f.name]??""});
+function apply(o){if(!o||!o.values||typeof o.values!=="object"||Array.isArray(o.values))throw Error("Formato no válido");form.reset();kinoveaState={jsonFiles:[],dataSets:[],data:null,mapping:{},range:{mode:"all",start:0,end:0,cycles:1}};recoveryState={method:"schedule",start:"",end:"",minPause:8,pauses:[],mealId:null,lastResult:null};simulationState={baseline:null,current:null,initialised:false};simRecoveryState={start:"",end:"",minPause:8,pauses:[],lastResult:null};if(form.elements.recoveryInCycle)form.elements.recoveryInCycle.checked=o.values.recoveryInCycle===true;fields.forEach(f=>{if(!(f.name in o.values))return;if(f.type==="checkbox")f.checked=!!o.values[f.name];else if(f.type==="radio")f.checked=String(o.values[f.name]??"")===String(f.value);else f.value=o.values[f.name]??""});
 ["compA","compB"].forEach(name=>{
  const value=o.values[name];
  if(value===undefined)return;
  form.querySelectorAll('[name="'+name+'"]').forEach(el=>{el.checked=String(el.value)===String(value)});
-});if(o.kinovea)restoreKinoveaState(o.kinovea);if(o.recovery)recoveryState={...recoveryState,...o.recovery,pauses:Array.isArray(o.recovery.pauses)?o.recovery.pauses:[]};dirty=false;recoveryRenderInputs();recoveryCalculateAndRender();updatePostureModeUI();updateForceModeUI();kRenderAnalyses();safeCalculate();if(simulationState?.initialised){
+});if(o.kinovea)restoreKinoveaState(o.kinovea);if(o.recovery)recoveryState={...recoveryState,...o.recovery,pauses:Array.isArray(o.recovery.pauses)?o.recovery.pauses:[]};dirty=false;recoveryRenderInputs();recoveryCalculateAndRender();updatePostureModeUI();updateForceModeUI();kRenderAnalyses();safeCalculate();if(!studyRequiredIssues().length){
  const hasSavedSimulation=simSavedHasChanges(o.simulation);
  if(hasSavedSimulation){
    simSetInitialFromStudy();
@@ -205,7 +205,7 @@ function apply(o){if(!o||!o.values)throw Error("Formato no válido");if(form.ele
    simRenderChanged();
    simCalculate();
  }
-}status.textContent="Estudio cargado correctamente."}
+}dirty=false;status.textContent="Estudio cargado correctamente."}
 function lookup(table,x){let r=table[0][1];for(const [k,v] of table){if(x>=k)r=v;else break}return r}
 // CENEA-ERGOepm OCRA v16: Q32 (función de duración), con TNTR en minutos.
 function durationMultiplier(tntr){
@@ -1820,11 +1820,11 @@ initPostureStudyMode();
 kRenderAnalyses();
 
 fields.forEach(f=>{f.addEventListener("input",markDirty);f.addEventListener("change",markDirty)});
-document.getElementById("homeBtn").addEventListener("click",()=>{if(confirm("¿Volver al inicio? Si existen cambios sin guardar, guarde el estudio antes de continuar."))location.href="../"});
+document.getElementById("homeBtn").addEventListener("click",()=>{if(!dirty||confirm("¿Volver a modalidades? Se perderán los cambios sin guardar.")){dirty=false;location.href="../"}});
 document.getElementById("saveBtn").addEventListener("click",async()=>{const d=values(),json=JSON.stringify(d,null,2),blob=new Blob([json],{type:"application/json"});try{if(window.showSaveFilePicker){const handle=await window.showSaveFilePicker({suggestedName:"estudio-ocra.json",types:[{description:"Estudio OCRA",accept:{"application/json":[".json"]}}]});const writable=await handle.createWritable();await writable.write(blob);await writable.close();dirty=false;status.textContent="Estudio guardado correctamente en la ubicación seleccionada.";}else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="estudio-ocra.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);dirty=false;status.textContent="Estudio guardado. El navegador ha utilizado su carpeta de descargas predeterminada.";}}catch(error){if(error?.name==="AbortError"){status.textContent="Guardado cancelado. El estudio no se ha modificado.";return}console.error("OCRA save:",error);status.textContent="No se ha podido guardar el estudio.";}});
-document.getElementById("loadBtn").addEventListener("click",()=>fileInput.click());
+document.getElementById("loadBtn").addEventListener("click",()=>{if(!dirty||confirm("¿Cargar otro estudio? Se perderán los cambios sin guardar."))fileInput.click()});
 fileInput.addEventListener("change",async()=>{const file=fileInput.files[0];if(!file)return;try{apply(JSON.parse(await file.text()))}catch(e){status.textContent="No se ha podido cargar el estudio. El archivo no tiene un formato OCRA válido."}fileInput.value=""});
-document.getElementById("newBtn").addEventListener("click",()=>{if(!confirm("¿Crear un estudio nuevo? Se perderán los datos no guardados."))return;form.reset();kinoveaState={jsonFiles:[],dataSets:[],data:null,mapping:{},range:{mode:"all",start:0,end:0,cycles:1}};recoveryState={method:"schedule",start:"",end:"",minPause:8,pauses:[],mealId:null,lastResult:null};simulationState={baseline:null,current:null,initialised:false};simRecoveryState={start:"",end:"",minPause:8,pauses:[],lastResult:null};ensureManualPosture();recoveryRenderInputs();recoveryCalculateAndRender();renderKinovea();safeCalculate();dirty=false;status.textContent="Nuevo estudio iniciado.";window.OCRA_Navigation.show(0);});
+document.getElementById("newBtn").addEventListener("click",()=>{if(dirty&&!confirm("¿Crear un estudio nuevo? Se perderán los datos no guardados."))return;form.reset();kinoveaState={jsonFiles:[],dataSets:[],data:null,mapping:{},range:{mode:"all",start:0,end:0,cycles:1}};recoveryState={method:"schedule",start:"",end:"",minPause:8,pauses:[],mealId:null,lastResult:null};simulationState={baseline:null,current:null,initialised:false};simRecoveryState={start:"",end:"",minPause:8,pauses:[],lastResult:null};ensureManualPosture();recoveryRenderInputs();recoveryCalculateAndRender();renderKinovea();safeCalculate();dirty=false;status.textContent="Nuevo estudio iniciado.";window.OCRA_Navigation.show(0);});
 document.getElementById("simulationBtn")?.addEventListener("click",()=>{window.OCRA_Navigation?.showSimulation?.()});
 ["wordTablesBtn","resultsWordTablesBtn","simulationWordTablesBtn"].forEach(id=>document.getElementById(id)?.addEventListener("click",()=>{renderWordTables();window.OCRA_Navigation?.showReportTables?.()}));
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true}});
