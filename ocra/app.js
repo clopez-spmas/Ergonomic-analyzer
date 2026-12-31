@@ -732,8 +732,8 @@ function kDataSetExposure(ds,kind,side){
    if(v>=80)maxPositive=Math.max(maxPositive,v);
    if(v<-20)minNegative=Math.min(minNegative,v);
   }else if(kind==="elbow"){
-   if(Math.abs(v)>60)total+=dt;
-   if(Math.abs(v)>60)maxAbs=Math.max(maxAbs,Math.abs(v));
+   // Evitar falsos positivos por redondeo de coma flotante justo en 60°.
+   if(Math.abs(v)>60+1e-8){total+=dt;maxAbs=Math.max(maxAbs,Math.abs(v));}
   }else{
    if(v>45){total+=dt;maxAbs=Math.max(maxAbs,v);}
   }
