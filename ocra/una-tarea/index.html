@@ -43,7 +43,7 @@
 .screen .compact-table td{overflow-wrap:break-word}
 .screen .compact-table input,.screen .compact-table select{max-width:100%;box-sizing:border-box}
 @media(max-width:760px){.screen .form-grid{grid-template-columns:1fr}.screen-title h2{font-size:19px}.screen .calculation-box{padding:12px}.screen .compact-table th,.screen .compact-table td{padding:7px}}
-</style>
+.ocra-result-summary{display:grid;gap:6px;margin-bottom:16px}.ocra-result-summary .total{margin-top:0}.screen .simulation-actions,.screen .tables-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-block:16px}.screen .final-side,.screen .result-list{min-width:0}.screen .report-table-selectors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.screen .report-table-selectors label{display:flex;align-items:flex-start;gap:8px}.screen .report-table-selectors input{flex-shrink:0}.screen #ocraReportTables{max-width:100%;overflow-x:auto}@media(max-width:760px){.screen .paired-side-grid,.screen .final-side-grid{grid-template-columns:minmax(0,1fr)}.screen .simulation-actions button,.screen .tables-toolbar button{flex:1 1 180px}.screen .result-list output{overflow-wrap:anywhere}}</style>
 </head>
 <body>
 <main class="ocra-shell">
@@ -296,7 +296,7 @@
 </section>
 
 <section class="screen" data-screen="8">
-  <div class="screen-title"><span>6</span><div><h2>Análisis mediante Kinovea</h2><p>Seleccione la fuente de datos, configure los archivos y revise los datos importados.</p></div></div>
+  <div class="screen-title"><span>6</span><div><h2>Análisis de vídeo</h2><p>Seleccione la fuente de datos, configure los archivos y revise los datos importados.</p></div></div>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading8">
     <h3 id="ocraBlockHeading8">Vídeos y archivos Kinovea</h3>
     <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Seleccione los JSON correspondientes a los vídeos que se utilizarán para el estudio postural.</template></span>
@@ -306,14 +306,14 @@
       <label>Fuente principal
         <select id="postureStudyMode" name="postureStudyMode">
           <option value="manual" selected>Manual</option>
-          <option value="kinovea">Kinovea (JSON)</option>
+          <option value="kinovea">Análisis de vídeo (JSON)</option>
         </select>
       </label>
     </div>
-    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Kinovea permite cambiar a entrada manual por articulación y lado.</template></span>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Puede cambiar a entrada manual por articulación y lado.</template></span>
   </div>
   <div class="form-grid">
-    <label>JSON de Kinovea (hasta 12 archivos)<div id="kinoveaFileInputs" class="form-grid"></div><button type="button" class="toolbar-btn" id="addKinoveaJsonBtn">Añadir otro JSON</button><div id="kinoveaFileList" class="notice">No hay JSON seleccionados.</div></label>
+    <label>Archivos JSON (hasta 12)<div id="kinoveaFileInputs" class="form-grid"></div><button type="button" class="toolbar-btn" id="addKinoveaJsonBtn">Añadir otro JSON</button><div id="kinoveaFileList" class="notice">No hay JSON seleccionados.</div></label>
   </div>
   <div class="calculation-box">
     <strong>Periodo de análisis</strong>
@@ -326,7 +326,7 @@
   <div id="kinoveaMapping" class="calculation-box"><strong>Asignación de marcadores</strong><div class="placeholder">Cargue el JSON de Kinovea.</div></div>
   </section>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading10">
-    <h3 id="ocraBlockHeading10">Datos importados de Kinovea</h3>
+    <h3 id="ocraBlockHeading10">Datos importados del vídeo</h3>
     <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Comprobación de los datos que el programa ha leído del JSON.</template></span>
   <div id="kinoveaSummary" hidden></div>
   <div id="kinoveaDataTable" class="calculation-box"><div class="placeholder">Todavía no hay datos importados.</div></div>
@@ -459,7 +459,9 @@
   <div class="screen-title"><span>11</span><div><h2>Resultados de la evaluación</h2></div></div>
   <div id="manualExposureValidation" class="notice" role="alert" hidden></div>
   <div class="final-side-grid">
-    <section class="final-side"><h3>Extremidad derecha</h3><div class="result-list">
+    <section class="final-side"><h3>Extremidad derecha</h3><div class="result-list"><div class="ocra-result-summary"><div class="total"><span>Índice OCRA</span><output id="resultadoFinalDx">—</output></div>
+      <div class="main-result"><span>Clasificación</span><output id="clasificacionDx">—</output></div>
+      <div class="main-result"><span>Probabilidad estimada de TME</span><output id="tmeProbabilityDx">—</output></div></div>
       <div class="main-result"><span>Frecuencia</span><output id="finalFreqDx">—</output></div>
       <div class="sub-result"><span>Acciones/min</span><output id="finalFreqActionsDx">—</output></div>
       <div class="main-result"><span>Fuerza</span><output id="finalForceDx">—</output></div>
@@ -480,12 +482,12 @@
       <div class="main-result"><span>Suma de factores</span><output id="finalBaseDx">—</output></div>
       <div class="main-result"><span>Factor de recuperación</span><output id="finalRecDx">—</output></div>
       <div class="main-result"><span>Factor de duración</span><output id="finalDurDx">—</output></div>
-      <div class="total"><span>Índice OCRA</span><output id="resultadoFinalDx">—</output></div>
-      <div class="main-result"><span>Clasificación</span><output id="clasificacionDx">—</output></div>
-      <div class="main-result"><span>Probabilidad estimada de TME</span><output id="tmeProbabilityDx">—</output></div>
+      
     </div></section>
 
-    <section class="final-side"><h3>Extremidad izquierda</h3><div class="result-list">
+    <section class="final-side"><h3>Extremidad izquierda</h3><div class="result-list"><div class="ocra-result-summary"><div class="total"><span>Índice OCRA</span><output id="resultadoFinalIx">—</output></div>
+      <div class="main-result"><span>Clasificación</span><output id="clasificacionIx">—</output></div>
+      <div class="main-result"><span>Probabilidad estimada de TME</span><output id="tmeProbabilityIx">—</output></div></div>
       <div class="main-result"><span>Frecuencia</span><output id="finalFreqIx">—</output></div>
       <div class="sub-result"><span>Acciones/min</span><output id="finalFreqActionsIx">—</output></div>
       <div class="main-result"><span>Fuerza</span><output id="finalForceIx">—</output></div>
@@ -506,13 +508,11 @@
       <div class="main-result"><span>Suma de factores</span><output id="finalBaseIx">—</output></div>
       <div class="main-result"><span>Factor de recuperación</span><output id="finalRecIx">—</output></div>
       <div class="main-result"><span>Factor de duración</span><output id="finalDurIx">—</output></div>
-      <div class="total"><span>Índice OCRA</span><output id="resultadoFinalIx">—</output></div>
-      <div class="main-result"><span>Clasificación</span><output id="clasificacionIx">—</output></div>
-      <div class="main-result"><span>Probabilidad estimada de TME</span><output id="tmeProbabilityIx">—</output></div>
+      
     </div></section>
   </div>
   <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Interpretación de la estimación de TME" aria-haspopup="dialog" data-extra-help>?</button><template><div class="help-content">No representa una probabilidad individual de lesión. Los valores superiores al 100 % no admiten interpretación probabilística.</div></template></span>
-  <div class="simulation-actions"><button type="button" class="toolbar-btn" id="resultsWordTablesBtn">Abrir tablas para Word</button></div>
+  <div class="simulation-actions"><button type="button" class="toolbar-btn" id="resultsSimulationBtn">Abrir simulación</button><button type="button" class="toolbar-btn" id="resultsWordTablesBtn">Abrir tablas para Word</button></div>
 </section>
 
 <section class="screen" data-screen="16">
@@ -521,7 +521,7 @@
     <strong>Resumen de cambios</strong>
     <div id="simChangesList" class="simulation-changes"><div class="placeholder">No se han realizado cambios.</div></div>
   </div>
-  <div class="simulation-actions"><button type="button" class="toolbar-btn" id="simResetBtn">Restablecer datos iniciales</button><button type="button" class="toolbar-btn" id="simulationWordTablesBtn">Abrir tablas para Word</button></div>
+  <div class="simulation-actions"><button type="button" class="toolbar-btn" id="simBackResultsBtn">Volver a resultados</button><button type="button" class="toolbar-btn" id="simResetBtn">Restablecer datos iniciales</button><button type="button" class="toolbar-btn" id="simulationWordTablesBtn">Abrir tablas para Word</button></div>
   <div class="calculation-box simulation-recovery-link">
     <strong>Pausas y recuperación</strong>
     <p>Modifique las pausas del escenario para recalcular las horas sin recuperación adecuada y los factores de recuperación y duración.</p>
@@ -613,14 +613,14 @@
     <label><input type="checkbox" data-ocra-report-table="simulationRiskSummary" checked> Resumen índice de riesgo · Simulación</label>
   </div>
   <div class="tables-toolbar">
-    <button type="button" class="toolbar-btn" id="generateOCRAReportTables">Generar tablas</button>
+    <button type="button" class="toolbar-btn" id="reportBackResultsBtn">Volver a resultados</button><button type="button" class="toolbar-btn" id="generateOCRAReportTables">Generar tablas</button>
   </div>
   <div id="ocraReportTables"></div>
 </section>
 
 <section class="screen simulation-recovery-screen" data-screen="17" hidden>
   <div class="screen-title"><span>12</span><div><h2>Pausas y recuperación de la simulación</h2><p>Modifique las pausas del escenario para recalcular las horas sin recuperación adecuada y los factores de recuperación y duración.</p></div></div>
-  <div class="simulation-actions"><button type="button" class="toolbar-btn" id="simCloseRecoveryBtn">Volver a la simulación</button></div>
+  
   <div class="calculation-box">
     <strong>Horario simulado</strong>
     <div class="form-grid">
@@ -644,6 +644,7 @@
     </div>
     <div id="simRecoveryScheduleDetail" class="simulation-recovery-detail"></div>
   </div>
+  <div class="simulation-actions"><button type="button" class="toolbar-btn" id="simCloseRecoveryBtn">Volver a la simulación</button></div>
 </section>
 </form>
 <nav class="screen-nav ocra-bottom-nav" aria-label="Acciones del estudio">
@@ -662,6 +663,6 @@
   <button type="button" id="loadBtn" class="toolbar-btn">Cargar estudio</button>
   <input type="file" id="fileInput" accept=".json,application/json" hidden>
 </nav>
-<script src="../app.js"></script>
+<script src="../app.js"></script><script>document.getElementById("resultsSimulationBtn").addEventListener("click",()=>window.OCRA_Navigation.showSimulation());for(const id of ["simBackResultsBtn","reportBackResultsBtn"])document.getElementById(id).addEventListener("click",()=>{const screens=[...document.querySelectorAll(".screen:not(.simulation-recovery-screen)")];const i=screens.findIndex(el=>el.dataset.screen==="15");if(i>=0)window.OCRA_Navigation.show(i)});</script>
 <dialog id="ocraExtraHelpDialog" class="ocra-help-dialog"><h3>Ayuda</h3><div class="ocra-help-body"></div><div class="ocra-help-actions"><button type="button" class="toolbar-btn" data-close-extra-help>Cerrar</button></div></dialog><script>document.addEventListener("click",function(e){const b=e.target.closest("[data-extra-help]"),d=document.getElementById("ocraExtraHelpDialog");if(b){d.querySelector(".ocra-help-body").replaceChildren(b.nextElementSibling.content.cloneNode(true));d.showModal()}else if(e.target.closest("[data-close-extra-help]"))d.close()});</script></body>
 </html>
