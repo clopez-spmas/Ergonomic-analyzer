@@ -451,6 +451,7 @@
       <div class="main-result"><span>Factor de duración</span><output id="finalDurDx">—</output></div>
       <div class="total"><span>Índice OCRA</span><output id="resultadoFinalDx">—</output></div>
       <div class="main-result"><span>Clasificación</span><output id="clasificacionDx">—</output></div>
+      <div class="main-result"><span>Probabilidad estimada de TME</span><output id="tmeProbabilityDx">—</output></div>
     </div></section>
 
     <section class="final-side"><h3>Extremidad izquierda</h3><div class="result-list">
@@ -476,8 +477,10 @@
       <div class="main-result"><span>Factor de duración</span><output id="finalDurIx">—</output></div>
       <div class="total"><span>Índice OCRA</span><output id="resultadoFinalIx">—</output></div>
       <div class="main-result"><span>Clasificación</span><output id="clasificacionIx">—</output></div>
+      <div class="main-result"><span>Probabilidad estimada de TME</span><output id="tmeProbabilityIx">—</output></div>
     </div></section>
   </div>
+  <p class="source-note">Estimación del Excel CENEA, no probabilidad individual de lesión. Los valores superiores al 100 % quedan fuera de la interpretación probabilística.</p>
   <div class="simulation-actions"><button type="button" class="toolbar-btn" id="resultsWordTablesBtn">Abrir tablas para Word</button></div>
 </section>
 </section>
@@ -565,9 +568,9 @@
   <div class="calculation-box"><strong>Factores complementarios</strong><div class="simulation-complementary-stack"><label>Bloque A<select id="simCompA"></select></label><label>Bloque B<select id="simCompB"></select></label></div></div>
 
   <div class="calculation-box selected-box"><strong>Resultado de la simulación</strong><div class="side-grid paired-side-grid">
-    <fieldset><legend>Derecha (DX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultDx">—</output></div><div><span>Clasificación</span><output id="simClassificationDx">—</output></div></div></fieldset>
-    <fieldset><legend>Izquierda (IX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultIx">—</output></div><div><span>Clasificación</span><output id="simClassificationIx">—</output></div></div></fieldset>
-  </div><div id="simExposureValidation" class="notice" role="alert" hidden></div><div id="simStatus" class="notice"></div></div></section>
+    <fieldset><legend>Derecha (DX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultDx">—</output></div><div><span>Clasificación</span><output id="simClassificationDx">—</output></div><div><span>Probabilidad estimada de TME</span><output id="simTmeProbabilityDx">—</output></div></div></fieldset>
+    <fieldset><legend>Izquierda (IX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultIx">—</output></div><div><span>Clasificación</span><output id="simClassificationIx">—</output></div><div><span>Probabilidad estimada de TME</span><output id="simTmeProbabilityIx">—</output></div></div></fieldset>
+  </div><p class="source-note">Estimación del Excel CENEA, no probabilidad individual de lesión. Los valores superiores al 100 % quedan fuera de la interpretación probabilística.</p><div id="simExposureValidation" class="notice" role="alert" hidden></div><div id="simStatus" class="notice"></div></div></section>
 
 <section class="screen" data-screen="18" id="ocraReportTablesScreen">
   <div class="screen-title"><span>20</span><div><h2>Tablas para informe Word</h2><p>Seleccione de forma independiente la tabla de resultados de la evaluación y la tabla de la simulación. Cada tabla puede copiarse por separado y pegarse directamente en Word.</p></div></div>

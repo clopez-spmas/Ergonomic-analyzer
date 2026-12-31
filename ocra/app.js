@@ -303,7 +303,16 @@ function setRiskBlock(id,value){
    if(cls)block.classList.add("risk-fill-block",cls);
  }
 }
+// CENEA-ERGOepm, Checklist OCRA v16, K99:K100: intervalo estimado de TME.
+function tmeProbability(index){
+ if(!Number.isFinite(index))return "—";
+ const percent=coefficient=>{const x=coefficient*index*10;return fmt(Math.round(x+Number.EPSILON*Math.max(1,Math.abs(x)))/10,1)+"%"};
+ return "["+percent(0.629)+" - "+percent(0.856)+"]";
+}
+const riskResultValues=new Map();
+function reportRiskClass(id){return classificationClass(riskResultValues.get(id));}
 function setClassificationOutput(id,value){
+ riskResultValues.set(id,value);
  const el=document.getElementById(id);if(!el)return;
  el.textContent=classification(value);
  el.className="classification-output";
@@ -1038,8 +1047,8 @@ function calculate(){
  if(validation){validation.hidden=!dxIssues.length&&!ixIssues.length;validation.textContent=[...dxIssues.map(msg=>"Derecha · "+msg),...ixIssues.map(msg=>"Izquierda · "+msg)].join(" ");if(!validation.hidden)validation.textContent+=" Revise los datos indicados para obtener el índice final.";}
  const dxBase=dxF+dxForce+dxPosture+comp,ixBase=ixF+ixForce+ixPosture+comp,dxFinal=dxIssues.length?NaN:dxBase*(rm??1)*md,ixFinal=ixIssues.length?NaN:ixBase*(rm??1)*md;
  const set=(id,v,d=2)=>document.getElementById(id).textContent=Number.isFinite(v)?fmt(v,d):"—";
- set("finalFreqDx",dxF);set("finalForceDx",dxForce);set("finalCompDx",comp);set("finalBaseDx",dxBase);set("finalRecDx",rm??1,3);set("finalDurDx",md,3);set("resultadoFinalDx",dxFinal);setRiskBlock("resultadoFinalDx",dxFinal);setClassificationOutput("clasificacionDx",dxFinal);
- set("finalFreqIx",ixF);set("finalForceIx",ixForce);set("finalCompIx",comp);set("finalBaseIx",ixBase);set("finalRecIx",rm??1,3);set("finalDurIx",md,3);set("resultadoFinalIx",ixFinal);setRiskBlock("resultadoFinalIx",ixFinal);setClassificationOutput("clasificacionIx",ixFinal);
+ set("finalFreqDx",dxF);set("finalForceDx",dxForce);set("finalCompDx",comp);set("finalBaseDx",dxBase);set("finalRecDx",rm??1,3);set("finalDurDx",md,3);set("resultadoFinalDx",dxFinal);setRiskBlock("resultadoFinalDx",dxFinal);setClassificationOutput("clasificacionDx",dxFinal);document.getElementById("tmeProbabilityDx").textContent=tmeProbability(eff>0?dxFinal:NaN);
+ set("finalFreqIx",ixF);set("finalForceIx",ixForce);set("finalCompIx",comp);set("finalBaseIx",ixBase);set("finalRecIx",rm??1,3);set("finalDurIx",md,3);set("resultadoFinalIx",ixFinal);setRiskBlock("resultadoFinalIx",ixFinal);setClassificationOutput("clasificacionIx",ixFinal);document.getElementById("tmeProbabilityIx").textContent=tmeProbability(eff>0?ixFinal:NaN);
 }
 function safeCalculate(){try{calculate();refreshManualReference();renderHandPosture();renderWordTables();return true}catch(error){console.error("OCRA calculate:",error);status.textContent="Se ha producido un error en el cálculo. La navegación continúa disponible.";return false}}
 function markDirty(){dirty=true;status.textContent="";safeCalculate()}
@@ -1337,7 +1346,7 @@ function simCalculate(){
  const dxBase=dxF+dxForce+dxPost.total+comp,ixBase=ixF+ixForce+ixPost.total+comp,dxFinal=dxIssues.length?NaN:dxBase*rm*md,ixFinal=ixIssues.length?NaN:ixBase*rm*md;
  const validation=document.getElementById("simExposureValidation");
  if(validation){validation.hidden=!dxIssues.length&&!ixIssues.length;validation.textContent=[...dxIssues.map(msg=>"Derecha · "+msg),...ixIssues.map(msg=>"Izquierda · "+msg)].join(" ");}
- simSetText("simResultDx",fmt(dxFinal,2));simSetText("simResultIx",fmt(ixFinal,2));setRiskBlock("simResultDx",dxFinal);setRiskBlock("simResultIx",ixFinal);setClassificationOutput("simClassificationDx",dxFinal);setClassificationOutput("simClassificationIx",ixFinal);
+ simSetText("simResultDx",fmt(dxFinal,2));simSetText("simResultIx",fmt(ixFinal,2));setRiskBlock("simResultDx",dxFinal);setRiskBlock("simResultIx",ixFinal);setClassificationOutput("simClassificationDx",dxFinal);simSetText("simTmeProbabilityDx",tmeProbability(dxFinal));setClassificationOutput("simClassificationIx",ixFinal);simSetText("simTmeProbabilityIx",tmeProbability(ixFinal));
  simSetText("simFreqDx",fmt(dxF,2));simSetText("simFreqIx",fmt(ixF,2));
  simSetText("simPostureDx",fmt(dxPost.total,2));simSetText("simPostureIx",fmt(ixPost.total,2));
  simSetText("simGripScoreDx",fmt(dxPost.handGrip,2));simSetText("simGripScoreIx",fmt(ixPost.handGrip,2));simSetText("simFingerScoreDx",fmt(dxPost.handFinger,2));simSetText("simFingerScoreIx",fmt(ixPost.handFinger,2));simSetText("simHandScoreDx",fmt(dxPost.hand,2));simSetText("simHandScoreIx",fmt(ixPost.hand,2));simSetText("simStereoScoreDx",fmt(dxPost.stereo,2));simSetText("simStereoScoreIx",fmt(ixPost.stereo,2));
@@ -1622,8 +1631,9 @@ function ocraStudyReportRows(){
   ["Suma de factores",ocraReportText("finalBaseDx"),ocraReportText("finalBaseIx")],
   ["Factor de recuperación",ocraReportText("finalRecDx"),ocraReportText("finalRecIx")],
   ["Factor de duración",ocraReportText("finalDurDx"),ocraReportText("finalDurIx")],
-  ["Índice OCRA",ocraReportText("resultadoFinalDx"),ocraReportText("resultadoFinalIx"),"report-total-row","risk-fill "+classificationClass(ocraReportNumber("resultadoFinalDx")),"risk-fill "+classificationClass(ocraReportNumber("resultadoFinalIx"))],
-  ["Clasificación",ocraReportText("clasificacionDx"),ocraReportText("clasificacionIx"),"report-total-row","risk-fill "+classificationClass(ocraReportNumber("resultadoFinalDx")),"risk-fill "+classificationClass(ocraReportNumber("resultadoFinalIx"))]
+  ["Índice OCRA",ocraReportText("resultadoFinalDx"),ocraReportText("resultadoFinalIx"),"report-total-row","risk-fill "+reportRiskClass("clasificacionDx"),"risk-fill "+reportRiskClass("clasificacionIx")],
+  ["Clasificación",ocraReportText("clasificacionDx"),ocraReportText("clasificacionIx"),"report-total-row","risk-fill "+reportRiskClass("clasificacionDx"),"risk-fill "+reportRiskClass("clasificacionIx")],
+  ["Probabilidad estimada de TME",ocraReportText("tmeProbabilityDx"),ocraReportText("tmeProbabilityIx")]
  ];
 }
 function ocraSimulationReportRows(){
@@ -1651,8 +1661,9 @@ function ocraSimulationReportRows(){
   ["Suma de factores",fmt(dxBase,2),fmt(ixBase,2)],
   ["Factor de recuperación",ocraReportText("simRecoveryFactor"),ocraReportText("simRecoveryFactor")],
   ["Factor de duración",ocraReportText("simDurationFactor"),ocraReportText("simDurationFactor")],
-  ["Índice OCRA",ocraReportText("simResultDx"),ocraReportText("simResultIx"),"report-total-row","risk-fill "+classificationClass(ocraReportNumber("simResultDx")),"risk-fill "+classificationClass(ocraReportNumber("simResultIx"))],
-  ["Clasificación",ocraReportText("simClassificationDx"),ocraReportText("simClassificationIx"),"report-total-row","risk-fill "+classificationClass(ocraReportNumber("simResultDx")),"risk-fill "+classificationClass(ocraReportNumber("simResultIx"))]
+  ["Índice OCRA",ocraReportText("simResultDx"),ocraReportText("simResultIx"),"report-total-row","risk-fill "+reportRiskClass("simClassificationDx"),"risk-fill "+reportRiskClass("simClassificationIx")],
+  ["Clasificación",ocraReportText("simClassificationDx"),ocraReportText("simClassificationIx"),"report-total-row","risk-fill "+reportRiskClass("simClassificationDx"),"risk-fill "+reportRiskClass("simClassificationIx")],
+  ["Probabilidad estimada de TME",ocraReportText("simTmeProbabilityDx"),ocraReportText("simTmeProbabilityIx")]
  ];
 }
 function ocraInlineComputedStyle(el){
@@ -1734,19 +1745,18 @@ async function copyOCRAReportTable(button){
   else fallback();
  }catch(e){fallback()}
 }
-function ocraRiskSummaryTable(title,dxIndexId,ixIndexId,dxClassId,ixClassId){
- const dx=ocraReportNumber(dxIndexId),ix=ocraReportNumber(ixIndexId);
- const dxClass=classificationClass(dx),ixClass=classificationClass(ix);
- return '<div class="report-table-block ocra-risk-summary-block"><h3>'+ocraReportEsc(title)+'</h3><table class="ocra-report-table ocra-risk-summary-table"><thead><tr><th>ÍNDICE DE RIESGO CHECK LIST OCRA</th><th>IR</th><th>NIVEL DE RIESGO</th></tr></thead><tbody>'+
-   '<tr><td class="risk-summary-label">EXTREMIDAD DERECHA</td><td class="risk-summary-ir">'+ocraReportEsc(ocraReportText(dxIndexId))+'</td><td class="risk-fill '+dxClass+'">'+ocraReportEsc(ocraReportText(dxClassId))+'</td></tr>'+
-   '<tr><td class="risk-summary-label">EXTREMIDAD IZQUIERDA</td><td class="risk-summary-ir">'+ocraReportEsc(ocraReportText(ixIndexId))+'</td><td class="risk-fill '+ixClass+'">'+ocraReportEsc(ocraReportText(ixClassId))+'</td></tr>'+
+function ocraRiskSummaryTable(title,dxIndexId,ixIndexId,dxClassId,ixClassId,dxTmeId,ixTmeId){
+ const dxClass=reportRiskClass(dxClassId),ixClass=reportRiskClass(ixClassId);
+ return '<div class="report-table-block ocra-risk-summary-block"><h3>'+ocraReportEsc(title)+'</h3><table class="ocra-report-table ocra-risk-summary-table"><thead><tr><th>ÍNDICE DE RIESGO CHECK LIST OCRA</th><th>IR</th><th>NIVEL DE RIESGO</th><th>PROB. ESTIMADA TME</th></tr></thead><tbody>'+
+   '<tr><td class="risk-summary-label">EXTREMIDAD DERECHA</td><td class="risk-summary-ir">'+ocraReportEsc(ocraReportText(dxIndexId))+'</td><td class="risk-fill '+dxClass+'">'+ocraReportEsc(ocraReportText(dxClassId))+'</td><td>'+ocraReportEsc(ocraReportText(dxTmeId))+'</td></tr>'+
+   '<tr><td class="risk-summary-label">EXTREMIDAD IZQUIERDA</td><td class="risk-summary-ir">'+ocraReportEsc(ocraReportText(ixIndexId))+'</td><td class="risk-fill '+ixClass+'">'+ocraReportEsc(ocraReportText(ixClassId))+'</td><td>'+ocraReportEsc(ocraReportText(ixTmeId))+'</td></tr>'+
    '</tbody></table><div class="report-table-actions"><button type="button" class="toolbar-btn copy-report-table">Copiar tabla para Word</button></div></div>';
 }
 function ocraStudyRiskSummaryTable(){
- return ocraRiskSummaryTable("Resumen índice de riesgo OCRA · Evaluación","resultadoFinalDx","resultadoFinalIx","clasificacionDx","clasificacionIx");
+ return ocraRiskSummaryTable("Resumen índice de riesgo OCRA · Evaluación","resultadoFinalDx","resultadoFinalIx","clasificacionDx","clasificacionIx","tmeProbabilityDx","tmeProbabilityIx");
 }
 function ocraSimulationRiskSummaryTable(){
- return ocraRiskSummaryTable("Resumen índice de riesgo OCRA · Simulación","simResultDx","simResultIx","simClassificationDx","simClassificationIx");
+ return ocraRiskSummaryTable("Resumen índice de riesgo OCRA · Simulación","simResultDx","simResultIx","simClassificationDx","simClassificationIx","simTmeProbabilityDx","simTmeProbabilityIx");
 }
 function renderWordTables(){
  const host=document.getElementById("ocraReportTables");if(!host)return;
