@@ -64,7 +64,7 @@
   <div class="screen-title"><span>2</span><div><h2>Jornada y recuperación</h2><p>Horario de trabajo, pausas, comida y recuperación.</p></div></div>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading1">
     <h3 id="ocraBlockHeading1">Jornada y tiempos de trabajo</h3>
-    <p class="ocra-screen-block-description">Defina el horario de presencia y, si procede, el trabajo no repetitivo.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Defina el horario de presencia y, si procede, el trabajo no repetitivo.</template></span>
   <div class="form-grid">
     <label>Duración del turno oficial (min)<input name="turnoOficial" type="number" min="0" step="1"></label>
     <label>Duración efectiva del turno (solo si no se indican horas)<input name="turnoEfectivoManual" type="number" min="0" step="1"></label>
@@ -86,9 +86,9 @@
   </section>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading2">
     <h3 id="ocraBlockHeading2">Pausas y recuperación</h3>
-    <p class="ocra-screen-block-description">Introduzca todas las pausas habituales y la comida. Estos datos alimentan automáticamente el TNTR y el cálculo de recuperación.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Introduzca todas las pausas habituales y la comida. Estos datos alimentan automáticamente el TNTR y el cálculo de recuperación.</template></span>
 
-  <div class="calculation-box">
+  <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Horario y pausas" aria-haspopup="dialog" data-extra-help>?</button><template><div class="calculation-box">
     <strong>Horario que se analizará</strong>
     <div class="recovery-info">
       <p>El horario de inicio y finalización utilizado para el cálculo es el indicado en el apartado «Jornada y tiempos de trabajo».</p>
@@ -96,7 +96,7 @@
       <p>Para el cálculo de la recuperación, una pausa solo se considera válida cuando tiene una duración mínima de 8 minutos. Este valor es fijo y no puede modificarse.</p>
     </div>
     <div class="notice">Solo se calculan las pausas habituales (la mayoría de los días).</div>
-  </div>
+  </div></template></span>
 
   <div class="calculation-box">
     <strong>Pausas y comida</strong>
@@ -107,23 +107,21 @@
       </table>
     </div>
     <button type="button" class="toolbar-btn" id="addRecoveryPauseBtn">Añadir pausa</button>
-    <div class="notice">Una comida de ≥30 min se utiliza para recuperar la hora inmediatamente anterior. Una comida de &lt;30 min se trata como una pausa normal y no activa esa recuperación automática.</div>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Una comida de ≥30 min se utiliza para recuperar la hora inmediatamente anterior. Una comida de &lt;30 min se trata como una pausa normal y no activa esa recuperación automática.</template></span>
   </div>
 
   <div class="calculation-box selected-box">
     <strong>Resultado del procedimiento de recuperación</strong>
     <div class="ocra-help-row"><label class="check-row"><input type="checkbox" name="recoveryInCycle"> Existe recuperación adecuada dentro del ciclo</label><button type="button" class="ocra-help-trigger" data-ocra-cycle-recovery-help aria-label="Recuperación dentro del ciclo" aria-haspopup="dialog">?</button></div>
     <label class="check-row"><input type="checkbox" name="recoveryReviewed"> Recuperación y pausas revisadas, incluida su ausencia.</label>
-    <template id="ocraCycleRecoveryHelp"><div class="help-content"><p>La hoja CENEA v16 (casilla F35) permite indicar si existe recuperación dentro del ciclo. Marque esta opción únicamente cuando el técnico haya constatado que procede considerar dicha recuperación.</p><p>Al marcarla, la hoja establece 0 horas calculadas sin recuperación adecuada y un multiplicador de recuperación de 1,00 (O19 y O21). Si no se marca, se utiliza el procedimiento de recuperación habitual.</p><p>La casilla no especifica una duración mínima en segundos. La recuperación dentro del ciclo no modifica el cálculo del tiempo neto de trabajo repetitivo de la hoja; mantenga el registro de las pausas de la jornada.</p></div></template>
+    <template id="ocraCycleRecoveryHelp"><div class="help-content"><p>Marque esta opción únicamente cuando el técnico haya constatado que procede considerar dicha recuperación.</p><p>Al marcarla, se establecen 0 horas calculadas sin recuperación adecuada y un multiplicador de recuperación de 1,00. Si no se marca, se utiliza el procedimiento de recuperación habitual.</p><p>No se establece una duración mínima en segundos. La recuperación dentro del ciclo no modifica el cálculo del tiempo neto de trabajo repetitivo ; mantenga el registro de las pausas de la jornada.</p></div></template>
     <div class="result-grid">
       <div><span>Horas sin recuperación adecuada</span><output id="recAutomatico">—</output></div>
       <div><span>Multiplicador de recuperación</span><output id="recMultAutomatico">—</output></div>
     </div>
   </div>
 
-  <details class="help-panel">
-    <summary>ⓘ Criterio de cálculo utilizado</summary>
-    <div class="help-content">
+  <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="ⓘ Criterio de cálculo utilizado" aria-haspopup="dialog" data-extra-help>?</button><template><div class="help-content">
       <p>El procedimiento considera como recuperación las interrupciones habituales de al menos 8 minutos consecutivos. La comida cuenta como descanso para comer cuando dura al menos 30 minutos. Una comida inferior a 30 minutos se considera una pausa normal y no marca automáticamente como recuperada la hora anterior.</p>
       <p>Primero se considera recuperada la última hora del turno. Si existe una comida válida, también se considera recuperada la hora inmediatamente anterior a la comida. El resto se analiza en bloques de 60 minutos de derecha a izquierda, en las dos secuencias alrededor de la comida.</p>
       <ul>
@@ -135,7 +133,7 @@
       </ul>
       <p>Las pausas situadas en la hora previa a una comida válida o en la última hora del turno no añaden una hora adicional de recuperación. El procedimiento admite múltiples pausas de diferente duración y horario.</p>
     </div>
-  </details>
+  </template></span>
   </section>
 </section>
 
@@ -143,7 +141,7 @@
   <div class="screen-title"><span>3</span><div><h2>Tiempos de exposición y ciclos</h2><p>Tiempo neto repetitivo, duración del ciclo y multiplicador de duración.</p></div></div>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading3">
     <h3 id="ocraBlockHeading3">Tiempo neto de trabajo repetitivo (TNTR)</h3>
-    <p class="ocra-screen-block-description">El programa calcula el tiempo neto una vez descontadas pausas, comida y trabajo no repetitivo.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>El programa calcula el tiempo neto una vez descontadas pausas, comida y trabajo no repetitivo.</template></span>
   <div class="calculation-box">
     <strong>TNTR</strong>
     <div class="formula">TNTR = duración de presencia − pausas − comida − trabajo no repetitivo</div>
@@ -155,11 +153,11 @@
       <div><span>TNTR</span><output id="tiempoNeto">—</output> min</div>
     </div>
   </div>
-  <div class="notice">Cuando se han indicado hora de inicio y fin, esa franja completa es la base temporal. Las pausas y la comida se descuentan después, evitando descontarlas dos veces.</div>
+  <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Cuando se han indicado hora de inicio y fin, esa franja completa es la base temporal. Las pausas y la comida se descuentan después, evitando descontarlas dos veces.</template></span>
   </section>
   <section class="ocra-screen-block ocra-cycle-block" aria-labelledby="ocraBlockHeading4">
     <h3 id="ocraBlockHeading4">Ciclos</h3>
-    <p class="ocra-screen-block-description">Compruebe la coherencia entre el TNTR, los ciclos efectivos y el tiempo de ciclo observado.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Compruebe la coherencia entre el TNTR, los ciclos efectivos y el tiempo de ciclo observado.</template></span>
   <div class="form-grid">
     <label>Ciclos programados<input name="ciclosProgramados" type="number" min="0" step="1"></label>
     <label>Ciclos efectivos en el turno<input name="ciclosEfectivos" type="number" min="0" step="1"></label>
@@ -179,7 +177,7 @@
   </section>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading5">
     <h3 id="ocraBlockHeading5">Duración de la exposición</h3>
-    <p class="ocra-screen-block-description">Multiplicador de duración según el TNTR.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Multiplicador de duración según el TNTR.</template></span>
   <div class="calculation-box">
     <strong>Resultado</strong>
     <div class="result-grid">
@@ -194,7 +192,7 @@
   <div class="screen-title"><span>4</span><div><h2>Acciones técnicas y estereotipia</h2><p>Frecuencia de las acciones técnicas y repetición durante el ciclo.</p></div></div>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading6">
     <h3 id="ocraBlockHeading6">Acciones técnicas</h3>
-    <p class="ocra-screen-block-description">Introduzca las acciones observadas en un ciclo. El programa calcula las acciones por minuto y la frecuencia.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Introduzca las acciones observadas en un ciclo. El programa calcula las acciones por minuto y la frecuencia.</template></span>
   <div class="side-grid paired-side-grid">
     <fieldset><legend>Derecha (DX)</legend>
       <label>Acciones técnicas por ciclo<input name="dxAcciones" type="number" min="0" step="0.01"></label>
@@ -207,7 +205,7 @@
       <div class="result-grid one-column"><div><span>Acciones/min</span><output id="ixAccionesMin">—</output></div><div><span>Puntuación frecuencia</span><output id="ixFrecuencia">—</output></div></div>
     </fieldset>
   </div>
-  <div class="notice">Las acciones técnicas se introducen por ciclo. La conversión a acciones/minuto utiliza el único tiempo de ciclo observado indicado en «Tiempos de exposición y ciclos».</div>
+  <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Las acciones técnicas se introducen por ciclo. La conversión a acciones/minuto utiliza el único tiempo de ciclo observado indicado en «Tiempos de exposición y ciclos».</template></span>
   </section>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading15">
     <h3 id="ocraBlockHeading15">Estereotipia</h3>
@@ -264,9 +262,7 @@
       <div class="result-grid one-column"><div><span>Puntuación fuerza IX</span><output id="ixFuerzaScore">—</output></div></div>
     </fieldset>
   </div>
-  <details class="help-panel">
-    <summary>ⓘ Ayuda: escala de Borg y ejemplos de actividades</summary>
-    <div class="help-content">
+  <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="escala de Borg y ejemplos de actividades" aria-haspopup="dialog" data-extra-help>?</button><template><div class="help-content">
       <p>Los ejemplos son orientativos. La puntuación Borg representa el esfuerzo percibido y no equivale automáticamente a una fuerza física concreta.</p>
       <table class="compact-table"><thead><tr><th>Borg</th><th>Percepción</th><th>Vida profesional</th><th>Vida diaria</th></tr></thead><tbody>
         <tr><td>0</td><td>Nada</td><td>Pulsar un botón o accionar un mando sin resistencia.</td><td>Tocar una pantalla o pulsar un interruptor.</td></tr>
@@ -280,16 +276,16 @@
         <tr><td>10</td><td>Máximo</td><td>Realizar un esfuerzo máximo para mover, levantar, empujar o tirar de una carga.</td><td>Intentar mover un objeto extremadamente pesado haciendo prácticamente toda la fuerza posible.</td></tr>
       </tbody></table>
     </div>
-  </details>
+  </template></span>
 </section>
 
 <section class="screen" data-screen="8">
   <div class="screen-title"><span>6</span><div><h2>Análisis mediante Kinovea</h2><p>Seleccione la fuente de datos, configure los archivos y revise los datos importados.</p></div></div>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading8">
     <h3 id="ocraBlockHeading8">Vídeos y archivos Kinovea</h3>
-    <p class="ocra-screen-block-description">Seleccione los JSON correspondientes a los vídeos que se utilizarán para el estudio postural.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Seleccione los JSON correspondientes a los vídeos que se utilizarán para el estudio postural.</template></span>
   <div class="calculation-box">
-    <strong>Método de estudio de las posturas</strong>
+    <strong>Fuente de datos de las posturas</strong>
     <div class="form-grid">
       <label>Fuente principal
         <select id="postureStudyMode" name="postureStudyMode">
@@ -298,7 +294,7 @@
         </select>
       </label>
     </div>
-    <div class="notice">Kinovea permite cambiar a entrada manual por articulación y lado.</div>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Kinovea permite cambiar a entrada manual por articulación y lado.</template></span>
   </div>
   <div class="form-grid">
     <label>JSON de Kinovea (hasta 12 archivos)<div id="kinoveaFileInputs" class="form-grid"></div><button type="button" class="toolbar-btn" id="addKinoveaJsonBtn">Añadir otro JSON</button><div id="kinoveaFileList" class="notice">No hay JSON seleccionados.</div></label>
@@ -310,12 +306,12 @@
   </section>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading9">
     <h3 id="ocraBlockHeading9">Asignación de marcadores</h3>
-    <p class="ocra-screen-block-description">Configure cada JSON de forma independiente: tarea/fase, periodo de análisis y correspondencia entre los marcadores de Kinovea y los puntos anatómicos.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Configure cada JSON de forma independiente: tarea/fase, periodo de análisis y correspondencia entre los marcadores de Kinovea y los puntos anatómicos.</template></span>
   <div id="kinoveaMapping" class="calculation-box"><strong>Asignación de marcadores</strong><div class="placeholder">Cargue el JSON de Kinovea.</div></div>
   </section>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading10">
     <h3 id="ocraBlockHeading10">Datos importados de Kinovea</h3>
-    <p class="ocra-screen-block-description">Comprobación de los datos que el programa ha leído del JSON.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Comprobación de los datos que el programa ha leído del JSON.</template></span>
   <div id="kinoveaSummary" hidden></div>
   <div id="kinoveaDataTable" class="calculation-box"><div class="placeholder">Todavía no hay datos importados.</div></div>
   </section>
@@ -335,7 +331,7 @@
   <div class="screen-title"><span>9</span><div><h2>Postura de muñeca, mano y dedos</h2><p>Evalúe las posturas de muñeca y el uso de la mano y los dedos por extremidad.</p></div></div>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading13">
     <h3 id="ocraBlockHeading13">Postura de muñeca</h3>
-    <p class="ocra-screen-block-description">La fuente se selecciona para cada lado. Kinovea se utiliza cuando está disponible y puede sustituirse por datos MANUALES.</p>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>La fuente se selecciona para cada lado. Kinovea se utiliza cuando está disponible y puede sustituirse por datos MANUALES.</template></span>
   <div id="ocraWristPanel" class="calculation-box"><div class="placeholder">Puede utilizar datos de Kinovea, introducirlos manualmente o combinar ambas fuentes.</div></div>
   </section>
   <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading14">
@@ -350,7 +346,7 @@
         </select>
       </label>
     </div>
-    <div class="notice">Los segundos se refieren al ciclo o periodo de observación.</div>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Los segundos se refieren al ciclo o periodo de observación.</template></span>
     <div data-ocra-manual-help></div>
   </div>
   <div class="side-grid paired-side-grid hand-study-grid">
@@ -389,9 +385,7 @@
       <div id="ixManoAviso" class="notice" hidden>La suma del tiempo de uso de un solo dedo y del agarre no puede superar el 100 % del tiempo analizado para la mano izquierda.</div>
     </fieldset>
   </div>
-  <details class="help-panel">
-    <summary>ⓘ Ayuda: tipos de agarre</summary>
-    <div class="help-content">      <p><strong>Uso de un solo dedo:</strong> situación en la que una acción se realiza principalmente con un único dedo, con o sin agarre de potencia de la mano, por ejemplo al accionar repetidamente un pulsador, gatillo, tecla o elemento similar. Su tiempo de exposición se valora de forma independiente y su puntuación se suma, cuando corresponda, a la del tipo de agarre.</p>
+  <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="tipos de agarre" aria-haspopup="dialog" data-extra-help>?</button><template><div class="help-content">      <p><strong>Uso de un solo dedo:</strong> situación en la que una acción se realiza principalmente con un único dedo, con o sin agarre de potencia de la mano, por ejemplo al accionar repetidamente un pulsador, gatillo, tecla o elemento similar. Su tiempo de exposición se valora de forma independiente y su puntuación se suma, cuando corresponda, a la del tipo de agarre.</p>
 
       <p><strong>Pinza:</strong> agarre realizado principalmente con las yemas de los dedos y el pulgar, normalmente para sujetar o manipular objetos pequeños.</p>
       <p><strong>Agarre en gancho:</strong> agarre en el que los dedos permanecen flexionados y enganchan el objeto principalmente con los dedos, mientras que el pulgar tiene poca o ninguna participación. La mano actúa como un gancho alrededor del objeto.</p>
@@ -400,7 +394,7 @@
       <p><strong>Cómo identificarlo:</strong> pinza = pulgar y yemas de los dedos; agarre en gancho = dedos flexionados con poca participación del pulgar; agarre palmar = palma y dedos rodeando el objeto.</p>
       <p>Seleccione el tipo de agarre que corresponda a la forma en que se sujeta el objeto durante la actividad analizada.</p>
     </div>
-  </details>
+  </template></span>
   </section>
 </section>
 
@@ -432,9 +426,7 @@
 
     </fieldset>
   </div>
-  <details class="help-panel">
-    <summary>ⓘ Ayuda: ejemplos de factores complementarios</summary>
-    <div class="help-content">
+  <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="ejemplos de factores complementarios" aria-haspopup="dialog" data-extra-help>?</button><template><div class="help-content">
       <p><strong>Impactos repetidos:</strong> golpear repetidamente piezas o componentes con la mano durante operaciones de montaje, encaje o ajuste; dar golpes manuales reiterados para posicionar materiales.</p>
       <p><strong>Herramientas vibratorias:</strong> atornilladores eléctricos, taladros manuales, lijadoras orbitales o pulidoras utilizadas de forma sostenida.</p>
       <p><strong>Instrumentos de elevado contenido de vibración:</strong> martillos neumáticos, martillos demoledores, perforadores percutores de alta potencia o equipos manuales de compactación.</p>
@@ -443,7 +435,7 @@
       <p><strong>Ritmo determinado por la máquina con posibilidad de ajuste:</strong> líneas de montaje o envasado en las que la persona debe seguir el flujo de producción, pero dispone de pequeños márgenes, acumuladores, pausas técnicas o momentos en los que puede recuperar retraso acelerando temporalmente o reduciendo el ritmo.</p>
       <p><strong>Ritmo completamente determinado por la máquina:</strong> cintas transportadoras, prensas automáticas, máquinas de ciclo fijo o procesos continuos en los que cada pieza llega a una cadencia predeterminada y la persona no puede modificar ni retrasar el ritmo sin detener el proceso.</p>
     </div>
-  </details>
+  </template></span>
   <div class="calculation-box"><strong>Resultado</strong><div class="result-grid"><div><span>Complementarios A</span><output id="compA">0,00</output></div><div><span>Complementarios B</span><output id="compB">0,00</output></div><div><span>Complementarios total</span><output id="compTotal">0,00</output></div></div></div>
 </section>
 
@@ -503,7 +495,7 @@
       <div class="main-result"><span>Probabilidad estimada de TME</span><output id="tmeProbabilityIx">—</output></div>
     </div></section>
   </div>
-  <details class="help-panel"><summary>Interpretación de la estimación de TME</summary><div class="help-content">No representa una probabilidad individual de lesión. Los valores superiores al 100 % no admiten interpretación probabilística.</div></details>
+  <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Interpretación de la estimación de TME" aria-haspopup="dialog" data-extra-help>?</button><template><div class="help-content">No representa una probabilidad individual de lesión. Los valores superiores al 100 % no admiten interpretación probabilística.</div></template></span>
   <div class="simulation-actions"><button type="button" class="toolbar-btn" id="resultsWordTablesBtn">Abrir tablas para Word</button></div>
 </section>
 
@@ -593,7 +585,7 @@
   <div class="calculation-box selected-box"><strong>Resultado de la simulación</strong><div class="side-grid paired-side-grid">
     <fieldset><legend>Derecha (DX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultDx">—</output></div><div><span>Clasificación</span><output id="simClassificationDx">—</output></div><div><span>Probabilidad estimada de TME</span><output id="simTmeProbabilityDx">—</output></div></div></fieldset>
     <fieldset><legend>Izquierda (IX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultIx">—</output></div><div><span>Clasificación</span><output id="simClassificationIx">—</output></div><div><span>Probabilidad estimada de TME</span><output id="simTmeProbabilityIx">—</output></div></div></fieldset>
-  </div><details class="help-panel"><summary>Interpretación de la estimación de TME</summary><div class="help-content">No representa una probabilidad individual de lesión. Los valores superiores al 100 % no admiten interpretación probabilística.</div></details><div id="simExposureValidation" class="notice" role="alert" hidden></div><div id="simStatus" class="notice"></div></div>
+  </div><span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Interpretación de la estimación de TME" aria-haspopup="dialog" data-extra-help>?</button><template><div class="help-content">No representa una probabilidad individual de lesión. Los valores superiores al 100 % no admiten interpretación probabilística.</div></template></span><div id="simExposureValidation" class="notice" role="alert" hidden></div><div id="simStatus" class="notice"></div></div>
 </section>
 
 <section class="screen" data-screen="18" id="ocraReportTablesScreen">
@@ -619,7 +611,7 @@
       <label>Inicio del turno<input id="simRecoveryStart" type="time"></label>
       <label>Fin del turno<input id="simRecoveryEnd" type="time"></label>
     </div>
-    <div class="notice">Las pausas habituales de <strong>8 minutos</strong> o más se consideran para la recuperación. Una comida solo se considera comida si dura al menos 30 minutos.</div>
+    <span class="ocra-extra-help"><button type="button" class="ocra-help-trigger" aria-label="Ayuda" aria-haspopup="dialog" data-extra-help>?</button><template>Las pausas habituales de <strong>8 minutos</strong> o más se consideran para la recuperación. Una comida solo se considera comida si dura al menos 30 minutos.</template></span>
   </div>
   <div class="calculation-box">
     <strong>Pausas del escenario</strong>
@@ -655,5 +647,5 @@
   <input type="file" id="fileInput" accept=".json,application/json" hidden>
 </nav>
 <script src="../app.js"></script>
-</body>
+<dialog id="ocraExtraHelpDialog" class="ocra-help-dialog"><h3>Ayuda</h3><div class="ocra-help-body"></div><div class="ocra-help-actions"><button type="button" class="toolbar-btn" data-close-extra-help>Cerrar</button></div></dialog><script>document.addEventListener("click",function(e){const b=e.target.closest("[data-extra-help]"),d=document.getElementById("ocraExtraHelpDialog");if(b){d.querySelector(".ocra-help-body").replaceChildren(b.nextElementSibling.content.cloneNode(true));d.showModal()}else if(e.target.closest("[data-close-extra-help]"))d.close()});</script></body>
 </html>
