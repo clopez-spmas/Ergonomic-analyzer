@@ -28,7 +28,7 @@
 .mode-back:hover{background:#f3f7fb;color:#1b4769;border-color:#1b4769}
 @media(max-width:760px){.mode-grid{grid-template-columns:1fr}.mode-shell{padding:16px 4px 30px}.mode-shell .ocra-header{padding:30px 18px}}
 @media(prefers-reduced-motion:reduce){.mode-card{transition:none}}
-</style>
+.mode-shell{max-width:1100px}.mode-shell .ocra-header{background:#fff;color:#2d3748;text-align:left;padding:24px;border:1px solid #dbe4ee;box-shadow:none;border-radius:12px}.mode-shell .ocra-header h1,.mode-shell .ocra-header .brand{color:#005a9c}.mode-shell .ocra-header p{color:#526477}.mode-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.mode-card{padding:18px;box-shadow:none}.mode-card h2,.mode-card .mode-action{color:#005a9c}.mode-instructions{margin-top:24px;padding:20px;background:#fff;border:1px solid #dbe4ee;border-radius:12px}.mode-instructions h2{color:#005a9c;font-size:18px;margin:0 0 12px}.mode-instructions .mode-card{max-width:360px}.mode-instructions .mode-card span{color:#526477;font-size:14px}</style>
 </head>
 <body>
 <main class="mode-shell">
@@ -44,7 +44,7 @@
     <p>Evaluación OCRA de una única tarea repetitiva durante el turno de trabajo.</p>
     <div class="variant-actions">
       <a class="toolbar-btn" href="una-tarea/">Abrir evaluación →</a>
-      <a class="toolbar-btn" href="documentacion/Instrucciones_OCRA_Una_Tarea.pdf" target="_blank" rel="noopener">Instrucciones de uso</a>
+
     </div>
   </article>
 
@@ -66,8 +66,7 @@
     <span class="mode-action">Abrir modalidad →</span>
   </a>
 </section>
-
-
+<section class="mode-instructions" aria-labelledby="instructionHeading"><h2 id="instructionHeading">Instrucciones por modalidad</h2><a class="mode-card" href="documentacion/Instrucciones_OCRA_Una_Tarea.pdf" target="_blank" rel="noopener"><strong>Una tarea</strong><span>Abrir instrucciones de uso (PDF) ↗</span></a></section>
 <div class="mode-return"><button type="button" class="mode-back" id="backToPrograms" onclick="window.location.href='../#programas'">← Volver a selección de programas</button></div>
 </main>
 </body>
