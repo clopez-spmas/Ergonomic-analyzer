@@ -602,7 +602,7 @@ function renderKinoveaSelectedTable(){
   const selected=KPOINTS.map(([key,label])=>({label,marker:ds.mapping?.[key]})).filter(x=>x.marker).map(x=>x.label+": "+x.marker);
   return '<tr><td>JSON '+(di+1)+'</td><td>'+escK(ds.fileName)+'</td><td>'+escK(ds.task||"—")+'</td><td>'+escK(kDataSetRangeLabel(ds))+'</td><td>'+escK(kCaptureSideLabel(ds))+'</td><td>'+(selected.length?selected.map(escK).join("<br>"):"Ninguno")+'</td></tr>';
  }).join("");
- t.innerHTML='<div class="result-table-wrap"><table class="compact-table"><thead><tr><th>Archivo</th><th>JSON</th><th>Tarea / fase</th><th>Periodo propio</th><th>Lado de grabación</th><th>Marcadores seleccionados</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="notice"><strong>Trazabilidad:</strong> cada JSON se conserva como una muestra independiente. Los tiempos de vídeos diferentes no se suman entre sí.</div>';
+ t.innerHTML='<div class="result-table-wrap"><table class="compact-table"><thead><tr><th>Archivo</th><th>JSON</th><th>Tarea / fase</th><th>Periodo propio</th><th>Lado de grabación</th><th>Marcadores seleccionados</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function renderKinovea(){
  const t=document.getElementById("kinoveaDataTable"),m=document.getElementById("kinoveaMapping");
@@ -875,7 +875,7 @@ function kAnalysisRows(kind){
   }
   rows.push('<tr><td>'+(side==="right"?"Derecha":"Izquierda")+'</td><td>'+escK(origin)+'</td><td>'+criterion+'</td><td>'+postureTimeLabel(exposure.seconds)+'</td><td>'+fmt(exposure.pct,2)+' %</td><td>'+fmt(postureScore(table,exposure.pct),2)+'</td></tr>');
  });
- return '<div class="notice"><strong>Criterio:</strong> cada vídeo se calcula de forma independiente. Si existen varias muestras Kinovea válidas para la misma articulación y lado, se utiliza el porcentaje de exposición más desfavorable; los tiempos de vídeos distintos no se suman.</div><div class="result-table-wrap"><table class="compact-table"><thead><tr><th>Extremidad</th><th>Origen</th><th>Criterio de postura forzada</th><th>Tiempo</th><th>% tiempo</th><th>Puntuación</th></tr></thead><tbody>'+(rows.length?rows.join(""):'<tr><td colspan="6">No hay datos de postura todavía.</td></tr>')+'</tbody></table></div>';
+ return '<details class="help-panel"><summary>Criterio de selección de muestras</summary><div class="help-content">Se utiliza el porcentaje de exposición más desfavorable por articulación y lado. No se suman tiempos de vídeos distintos.</div></details><div class="result-table-wrap"><table class="compact-table"><thead><tr><th>Extremidad</th><th>Origen</th><th>Criterio de postura forzada</th><th>Tiempo</th><th>% tiempo</th><th>Puntuación</th></tr></thead><tbody>'+(rows.length?rows.join(""):'<tr><td colspan="6">No hay datos de postura todavía.</td></tr>')+'</tbody></table></div>';
 }
 function postureModeForKind(kind){
  const state=ensureManualPosture().modes?.[kind];
@@ -935,12 +935,12 @@ function kPanel(kind,title,defaultThreshold){
  ensurePostureSourcesAvailable();
  const missing=kMissingMessage(kind);
  const warning=postureStudyMode()==="manual"
-  ?'<div class="notice"><strong>Modo manual:</strong> la postura se estudiará mediante los datos introducidos por el usuario. Los datos de Kinovea no se utilizarán para este cálculo.</div>'+(kinoveaState.data&&missing?'<div class="notice">'+escK(missing)+'</div>':"")
+  ?''+(kinoveaState.data&&missing?'<div class="notice">'+escK(missing)+'</div>':"")
   :!kinoveaState.data
    ?'<div class="notice"><strong>Kinovea:</strong> no hay ningún JSON cargado. Puede introducir los datos MANUALMENTE.</div>'
    :missing
-    ?'<div class="notice"><strong>JSON de Kinovea cargado.</strong> '+escK(missing)+' Los lados no evaluables con Kinovea se pueden estudiar MANUALMENTE.</div>'
-    :'<div class="notice"><strong>Kinovea disponible.</strong> Los datos se utilizan por defecto cuando están disponibles. Puede cambiar cualquier lado a MANUAL si los datos no son adecuados para el análisis.</div>';
+    ?'<div class="notice"><strong>JSON de Kinovea cargado.</strong> '+escK(missing)+'</div>'
+    :'';
  const manualDuration=manualReferenceMarkup();
  const modeId="postureModo"+kind.charAt(0).toUpperCase()+kind.slice(1);
  const modeSelector='<div class="form-grid"><label>Unidad para el tiempo manual<select id="'+modeId+'" name="'+modeId+'"><option value="segundos" '+(savedMode==="segundos"?"selected":"")+' >Segundos</option><option value="porcentaje" '+(savedMode==="porcentaje"?"selected":"")+' >% del tiempo</option></select></label></div>';
@@ -1533,10 +1533,10 @@ function simRecoveryApplyStoredResult(){
  const detail=document.getElementById("simRecoveryScheduleDetail");
  if(detail){
    if(simRecoveryState.inCycle){
-     detail.innerHTML='<div class="notice">Recuperación dentro del ciclo: multiplicador 1,00 según la casilla F35 de CENEA.</div>';
+     detail.innerHTML='<div class="notice">Recuperación dentro del ciclo: multiplicador 1,00.</div>';
    }else if(result?.valid){
      const meal=result.meal?"Comida válida: "+recoveryMinutesToTime(recoveryTimeToMinutes(domStart)+result.meal.start)+"–"+recoveryMinutesToTime(recoveryTimeToMinutes(domStart)+result.meal.end)+" ("+fmt(result.meal.duration,0)+" min).":"No hay comida ≥30 min; cualquier comida corta se trata como pausa.";
-     detail.innerHTML='<div class="notice"><strong>Datos iniciales del estudio.</strong> '+meal+' Las horas sin recuperación adecuada y los factores corresponden al escenario cargado. Al modificar horario o pausas se recalcularán automáticamente.</div>';
+     detail.innerHTML='<div class="notice"><strong>Datos iniciales del estudio.</strong> '+meal+'</div>';
    }else{
      detail.innerHTML='<div class="placeholder">'+escK(result?.reason||"No hay un cálculo de recuperación válido en el estudio original.")+'</div>';
    }
@@ -1573,7 +1573,7 @@ function simRecoveryCalculate(){
  simSetText("simRecoveryScheduleFactor",Number.isFinite(hours)?fmt(recoveryMultiplier(hours),3):"—");
  simSetText("simDurationScheduleFactor",fmt(durationMultiplier(tntr),3));
  const detail=document.getElementById("simRecoveryScheduleDetail");
- if(detail)detail.innerHTML=simRecoveryState.inCycle?'<div class="notice">Recuperación dentro del ciclo: multiplicador 1,00 según la casilla F35 de CENEA.</div>':result.valid?'<div class="notice">El factor de recuperación se actualiza con las pausas del escenario. El factor de duración se calcula con el TNTR simulado.</div>':'<div class="placeholder">'+escK(result.reason||"Indique inicio y fin del turno.")+'</div>';
+ if(detail)detail.innerHTML=simRecoveryState.inCycle?'<div class="notice">Recuperación dentro del ciclo: multiplicador 1,00.</div>':result.valid?'':'<div class="placeholder">'+escK(result.reason||"Indique inicio y fin del turno.")+'</div>';
  simCalculate();
 }
 function simRecoveryInitFromStudy(){
