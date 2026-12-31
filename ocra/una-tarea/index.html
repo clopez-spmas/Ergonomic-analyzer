@@ -113,6 +113,7 @@
   <div class="calculation-box selected-box">
     <strong>Resultado del procedimiento de recuperación</strong>
     <div class="ocra-help-row"><label class="check-row"><input type="checkbox" name="recoveryInCycle"> Existe recuperación adecuada dentro del ciclo</label><button type="button" class="ocra-help-trigger" data-ocra-cycle-recovery-help aria-label="Recuperación dentro del ciclo" aria-haspopup="dialog">?</button></div>
+    <label class="check-row"><input type="checkbox" name="recoveryReviewed"> Recuperación y pausas revisadas, incluida su ausencia.</label>
     <template id="ocraCycleRecoveryHelp"><div class="help-content"><p>La hoja CENEA v16 (casilla F35) permite indicar si existe recuperación dentro del ciclo. Marque esta opción únicamente cuando el técnico haya constatado que procede considerar dicha recuperación.</p><p>Al marcarla, la hoja establece 0 horas calculadas sin recuperación adecuada y un multiplicador de recuperación de 1,00 (O19 y O21). Si no se marca, se utiliza el procedimiento de recuperación habitual.</p><p>La casilla no especifica una duración mínima en segundos. La recuperación dentro del ciclo no modifica el cálculo del tiempo neto de trabajo repetitivo de la hoja; mantenga el registro de las pausas de la jornada.</p></div></template>
     <div class="result-grid">
       <div><span>Horas sin recuperación adecuada</span><output id="recAutomatico">—</output></div>
@@ -212,6 +213,7 @@
     <h3 id="ocraBlockHeading15">Estereotipia</h3>
   <div class="side-grid paired-side-grid stereotypy-grid">
     <fieldset><legend>Derecha (DX) · E) Estereotipia</legend>
+      <label class="check-row"><input type="checkbox" name="dxStereoReviewed"> Estereotipia revisada (incluida la ausencia de repetición puntuable)</label>
       <label class="check-row"><input type="checkbox" name="dxStereoCycleOver15"> Tiempo de ciclo superior a 15 segundos.</label>
       <label class="check-row"><input type="checkbox" name="dxStereoCycle815"> Tiempo de ciclo entre 9 y 15 segundos.</label>
       <label class="check-row"><input type="checkbox" name="dxStereoCycle8"> Tiempo de ciclo igual o inferior a 8 segundos.</label>
@@ -220,6 +222,7 @@
       <div class="result-grid one-column"><div><span>Puntuación estereotipia DX</span><output id="dxStereoScore">0,00</output></div></div>
     </fieldset>
     <fieldset><legend>Izquierda (IX) · E) Estereotipia</legend>
+      <label class="check-row"><input type="checkbox" name="ixStereoReviewed"> Estereotipia revisada (incluida la ausencia de repetición puntuable)</label>
       <label class="check-row"><input type="checkbox" name="ixStereoCycleOver15"> Tiempo de ciclo superior a 15 segundos.</label>
       <label class="check-row"><input type="checkbox" name="ixStereoCycle815"> Tiempo de ciclo entre 9 y 15 segundos.</label>
       <label class="check-row"><input type="checkbox" name="ixStereoCycle8"> Tiempo de ciclo igual o inferior a 8 segundos.</label>
@@ -247,12 +250,14 @@
   </div>
   <div class="side-grid paired-side-grid">
     <fieldset><legend>Derecha (DX)</legend>
+      <button type="button" class="toolbar-btn" data-ocra-zero-force="dx">Sin fuerza Borg ≥ 3</button>
       <label>Fuerza Borg 3–4: <span class="fuerza-unidad">segundos/ciclo</span><input name="dxFuerza34" type="number" min="0" step="0.1"></label>
       <label>Fuerza Borg 5–7: <span class="fuerza-unidad">segundos/ciclo</span><input name="dxFuerza57" type="number" min="0" step="0.1"></label>
       <label>Fuerza Borg 8–10: <span class="fuerza-unidad">segundos/ciclo</span><input name="dxFuerza810" type="number" min="0" step="0.1"></label>
       <div class="result-grid one-column"><div><span>Puntuación fuerza DX</span><output id="dxFuerzaScore">—</output></div></div>
     </fieldset>
     <fieldset><legend>Izquierda (IX)</legend>
+      <button type="button" class="toolbar-btn" data-ocra-zero-force="ix">Sin fuerza Borg ≥ 3</button>
       <label>Fuerza Borg 3–4: <span class="fuerza-unidad">segundos/ciclo</span><input name="ixFuerza34" type="number" min="0" step="0.1"></label>
       <label>Fuerza Borg 5–7: <span class="fuerza-unidad">segundos/ciclo</span><input name="ixFuerza57" type="number" min="0" step="0.1"></label>
       <label>Fuerza Borg 8–10: <span class="fuerza-unidad">segundos/ciclo</span><input name="ixFuerza810" type="number" min="0" step="0.1"></label>
