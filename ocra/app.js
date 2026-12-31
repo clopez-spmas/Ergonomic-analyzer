@@ -645,12 +645,15 @@ function kDataSetExposure(ds,kind,side){
    va=kAngle(kDataSetPoint(ds,x,side+"_shoulder"),kDataSetPoint(ds,x,side+"_elbow"),kDataSetPoint(ds,x,side+"_wrist"));
    vb=kAngle(kDataSetPoint(ds,y,side+"_shoulder"),kDataSetPoint(ds,y,side+"_elbow"),kDataSetPoint(ds,y,side+"_wrist"));
   }else{
-   va=kSigned(kDataSetPoint(ds,x,side+"_elbow"),kDataSetPoint(ds,x,side+"_wrist"),kDataSetPoint(ds,x,side+"_index"),side==="right"?"right":"left");
-   vb=kSigned(kDataSetPoint(ds,y,side+"_elbow"),kDataSetPoint(ds,y,side+"_wrist"),kDataSetPoint(ds,y,side+"_index"),side==="right"?"right":"left");
+   // Muñeca neutra: antebrazo y mano alineados (ángulo interno de 180°).
+   // Usar la desviación respecto de esa alineación, sin discontinuidad ±180°
+   // ni recalibración al primer fotograma (que puede estar en postura forzada).
+   va=180-kAngle(kDataSetPoint(ds,x,side+"_elbow"),kDataSetPoint(ds,x,side+"_wrist"),kDataSetPoint(ds,x,side+"_index"));
+   vb=180-kAngle(kDataSetPoint(ds,y,side+"_elbow"),kDataSetPoint(ds,y,side+"_wrist"),kDataSetPoint(ds,y,side+"_index"));
   }
   if(!Number.isFinite(va)||!Number.isFinite(vb))continue;
   if(base===null)base=va;
-  const v=(va+vb)/2-base;
+  const v=kind==="wrist"?(va+vb)/2:(va+vb)/2-base;
   if(kind==="shoulder"){
    if(v>=80||v<-20)total+=dt;
    if(v>=80)maxPositive=Math.max(maxPositive,v);
@@ -659,8 +662,7 @@ function kDataSetExposure(ds,kind,side){
    if(Math.abs(v)>60)total+=dt;
    if(Math.abs(v)>60)maxAbs=Math.max(maxAbs,Math.abs(v));
   }else{
-   if(Math.abs(v)>60)total+=dt;
-   if(Math.abs(v)>45)maxAbs=Math.max(maxAbs,Math.abs(v));
+   if(v>45){total+=dt;maxAbs=Math.max(maxAbs,v);}
   }
  }
  const pct=Math.max(0,Math.min(100,100*total/r.duration));
@@ -699,7 +701,7 @@ function kAnalysisRows(kind){
   if(p.source==="manual"){rows.push(kManualRows(kind,side));return}
   const exposure=kForcedExposure(kind,side);if(!exposure.ds||exposure.duration<=0)return;
   const table=kind==="shoulder"?postureShoulderTable:kind==="elbow"?postureElbowTable:postureWristTable;
-  const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°";
+  const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":"Flexión/extensión proyectada >45° (vista lateral)";
   const origin="KINOVEA · "+exposure.ds.fileName;
   rows.push('<tr><td>'+(side==="right"?"Derecha":"Izquierda")+'</td><td>'+escK(origin)+'</td><td>'+criterion+'</td><td>'+postureTimeLabel(exposure.seconds)+'</td><td>'+fmt(exposure.pct,2)+' %</td><td>'+fmt(postureScore(table,exposure.pct),2)+'</td></tr>');
  });
@@ -741,7 +743,7 @@ function kPostureSideScore(kind,side){
 }
 function kManualControls(kind,side,threshold){
  const p=ensureManualPosture()[kind][side],label=side==="right"?"Derecha":"Izquierda",availability=kKinoveaAvailability(kind,side),canK=availability.state==="ready",mode=postureModeForKind(kind),unidad=mode==="porcentaje"?"% del tiempo":"segundos";
- const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°";
+ const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":(p.source==="kinovea"?"Flexión/extensión proyectada >45° (vista lateral)":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°");
  const scoreLabel=kind==="shoulder"?"Puntuación hombro":kind==="elbow"?"Puntuación codo":"Puntuación muñeca";
  const scoreId="postureSideScore_"+kind+"_"+side;
  return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · no evaluable (ver aviso)":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+fmt(p.flex,2).replace(",",".")+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+fmt(kPostureSideScore(kind,side),2)+'</output></div></div></fieldset>';
@@ -754,7 +756,7 @@ function initPostureInputMode(){
 function kPostureHelp(kind){
  if(kind==="shoulder")return ' <details class="help-panel"><summary>ⓘ Ayuda: cómo identificar la postura del hombro</summary><div class="help-content"><p><strong>Flexión:</strong> levantar el brazo hacia delante. Ejemplos: alcanzar un objeto alto situado delante, colocar algo en una estantería frontal o levantar una caja delante del cuerpo.</p><p><strong>Abducción:</strong> separar el brazo hacia un lado del cuerpo. Ejemplos: alcanzar un objeto colocado lateralmente, tender ropa o levantar el brazo hacia el lado para coger algo de una estantería.</p><p><strong>Extensión:</strong> llevar el brazo hacia atrás del cuerpo. Ejemplos: alcanzar un objeto situado detrás, llevar la mano hacia un bolsillo trasero o coger algo que queda detrás del cuerpo.</p></div></details>';
  if(kind==="elbow")return ' <details class="help-panel"><summary>ⓘ Ayuda: cómo identificar la postura del codo</summary><div class="help-content"><p><strong>Flexo-extensión:</strong> observar cuánto se abre o se cierra el codo. Ejemplos: trabajar con el brazo muy flexionado al acercar una herramienta al cuerpo, o extender el brazo para alcanzar un objeto.</p><p><strong>Prono-supinación:</strong> observar el giro del antebrazo sobre su eje. Ejemplos: girar una llave, utilizar un destornillador o girar la palma de la mano hacia arriba o hacia abajo.</p></div></details>';
- return ' <details class="help-panel"><summary>ⓘ Ayuda: cómo identificar la postura de la muñeca</summary><div class="help-content"><p><strong>Flexión/extensión:</strong> observar si la muñeca se dobla hacia la palma o hacia el dorso de la mano. Ejemplos: trabajar con la muñeca inclinada al utilizar una herramienta, escribir o manipular objetos.</p><p><strong>Desviación radial:</strong> desplazar la mano hacia el lado del pulgar. Ejemplos: inclinar la mano hacia el pulgar al manejar una herramienta o colocar una pieza.</p><p><strong>Desviación ulnar:</strong> desplazar la mano hacia el lado del meñique. Ejemplos: inclinar la mano hacia el meñique al manipular objetos o utilizar una herramienta.</p></div></details>';
+ return ' <details class="help-panel"><summary>ⓘ Ayuda: cómo identificar la postura de la muñeca</summary><div class="help-content"><p><strong>Kinovea:</strong> el análisis automático mide la flexión/extensión proyectada en una vista lateral, con la muñeca alineada igual a 0°. Las desviaciones radial y ulnar requieren una vista adecuada y evaluación manual de su tiempo de exposición; no se distinguen automáticamente con estos tres puntos.</p><p><strong>Flexión/extensión:</strong> observar si la muñeca se dobla hacia la palma o hacia el dorso de la mano. Ejemplos: trabajar con la muñeca inclinada al utilizar una herramienta, escribir o manipular objetos.</p><p><strong>Desviación radial:</strong> desplazar la mano hacia el lado del pulgar. Ejemplos: inclinar la mano hacia el pulgar al manejar una herramienta o colocar una pieza.</p><p><strong>Desviación ulnar:</strong> desplazar la mano hacia el lado del meñique. Ejemplos: inclinar la mano hacia el meñique al manipular objetos o utilizar una herramienta.</p></div></details>';
 }
 function kPanel(kind,title,defaultThreshold){
  const id=kind==="shoulder"?"ocraShoulderPanel":kind==="elbow"?"ocraElbowPanel":"ocraWristPanel",box=document.getElementById(id);if(!box)return;
@@ -807,7 +809,7 @@ function kPanel(kind,title,defaultThreshold){
 });
 
 }
-function kRenderAnalyses(){["shoulder","elbow","wrist"].forEach(kind=>kPanel(kind,kind==="shoulder"?"hombro":kind==="elbow"?"codo":"muñeca",kind==="shoulder"?80:60))}
+function kRenderAnalyses(){["shoulder","elbow","wrist"].forEach(kind=>kPanel(kind,kind==="shoulder"?"hombro":kind==="elbow"?"codo":"muñeca",kind==="shoulder"?80:kind==="elbow"?60:45))}
 function handInputSeconds(name,duration){
  const value=Math.max(0,kNum(document.querySelector('[name="'+name+'"]')?.value,0));
  const mode=document.getElementById("manoModo")?.value||"segundos";
