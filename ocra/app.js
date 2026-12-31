@@ -63,11 +63,13 @@ function initNavigation(){
      "Tablas para informe Word":"Consultar y copiar las tablas del estudio."
    };
    screens.forEach((screen,index)=>{
+     const stepNumber=screen.querySelector(".screen-title > span");
+     if(stepNumber)stepNumber.textContent=String(index+1);
      const title=screen.querySelector(".screen-title h2")?.textContent.trim()||"Pantalla "+(index+1);
      const shortcut=screen.dataset.screen==="15"?["✓","Resultado"]:screen.dataset.screen==="16"?["↗","Simulación"]:screen.id==="ocraReportTablesScreen"?["▣","Informe Word"]:null;
      const card=document.createElement("button"),number=document.createElement("span"),body=document.createElement("span"),heading=document.createElement("strong"),description=document.createElement("small");
      card.type="button";card.className="dashboard-card"+(shortcut?" dashboard-result-shortcut":"");
-     number.className="dashboard-number";number.textContent=shortcut?shortcut[0]:String(index+1);number.setAttribute("aria-hidden","true");
+     number.className="dashboard-number";number.textContent=String(index+1);number.setAttribute("aria-hidden","true");
      heading.textContent=title;description.textContent=descriptions[title]||"";
      body.append(heading,description);
      if(shortcut){const label=document.createElement("em");label.textContent=shortcut[1];body.append(label);}
@@ -115,7 +117,11 @@ function initNavigation(){
    screens.forEach(screen=>screen.classList.remove("active"));
    recoveryScreen.hidden=false;
    recoveryScreen.classList.add("active");
-   counter.textContent="Pausas y recuperación";
+   const simulationIndex=screens.findIndex(screen=>screen.dataset.screen==="16");
+   const parentNumber=simulationIndex+1;
+   const recoveryNumber=recoveryScreen.querySelector(".screen-title > span");
+   if(recoveryNumber)recoveryNumber.textContent=String(parentNumber);
+   counter.textContent="Pantalla "+parentNumber+" de "+screens.length+" · Pausas y recuperación";
    prev.disabled=true;
    next.disabled=true;
    window.scrollTo({top:0,behavior:"smooth"});
