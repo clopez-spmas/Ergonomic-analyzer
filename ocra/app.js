@@ -448,7 +448,7 @@ function kRequired(kind,side){
 function kNormaliseDataSet(ds){
  if(!ds)return ds;
  ds.task=String(ds.task||"");
- ds.captureSide=ds.captureSide==="right"||ds.captureSide==="left"?ds.captureSide:"";
+ ds.captureSide=["right","left","front"].includes(ds.captureSide)?ds.captureSide:"";
  ds.range={mode:"all",start:0,end:ds.data?.duration||0,cycles:1,...(ds.range||{})};
  ds.range.start=Math.max(0,kNum(ds.range.start,0));
  ds.range.end=Math.max(ds.range.start,kNum(ds.range.end,ds.data?.duration||0));
@@ -459,8 +459,8 @@ function kNormaliseDataSet(ds){
 function kCaptureSideLabel(ds){return ds?.captureSide==="right"?"Derecho":ds?.captureSide==="left"?"Izquierdo":"Sin indicar"}
 function kCaptureSideIssue(side){
  if(ensureManualPosture().shoulder[side].source!=="kinovea")return [];
- const missing=kKinoveaCandidates("shoulder",side).filter(ds=>!ds.captureSide);
- return missing.length?["Hombro: indique el lado de grabación en Asignación de marcadores ("+missing.map(ds=>ds.fileName||"JSON").join(", ")+")."]:[];
+ const missing=kKinoveaCandidates("shoulder",side).filter(ds=>kDataSetExposure(ds,"shoulder",side).pendingCaptureSide);
+ return missing.length?["Hombro: indique hacia dónde mira la persona en Asignación de marcadores ("+missing.map(ds=>ds.fileName||"JSON").join(", ")+")."]:[];
 }
 function kDataSetRange(ds){
  kNormaliseDataSet(ds);
@@ -645,7 +645,7 @@ function renderKinovea(){
    '<div class="form-grid">'+
 
     '<label>Tarea / fase<input type="text" data-ktask="'+di+'" value="'+escK(ds.task||"")+'" placeholder="Opcional"></label>'+
-    '<fieldset class="manual-posture-box"><legend>Lado desde el que se realiza la grabación</legend><label class="check-row"><input type="radio" name="kCaptureSide_'+di+'" data-kcapture-side="'+di+'" value="right" '+(ds.captureSide==="right"?"checked":"")+'>Derecho</label><label class="check-row"><input type="radio" name="kCaptureSide_'+di+'" data-kcapture-side="'+di+'" value="left" '+(ds.captureSide==="left"?"checked":"")+'>Izquierdo</label>'+(!ds.captureSide?'<div class="notice">Sin indicar. Seleccione el lado para calcular el hombro con Kinovea.</div>':"")+
+    (["right","left"].includes(ds.captureSide)||["right","left"].some(side=>kDataSetIssue(ds,"shoulder",side).state==="ready"&&kDataSetExposure({...ds,captureSide:""},"shoulder",side).pendingCaptureSide)?'<fieldset class="manual-posture-box"><legend>¿Hacia dónde mira la persona en el vídeo de Kinovea?</legend><label class="check-row"><input type="radio" name="kCaptureSide_'+di+'" data-kcapture-side="'+di+'" value="right" '+(ds.captureSide==="right"?"checked":"")+'><svg viewBox="0 0 64 85" width="64" height="85" aria-hidden="true"><g transform="translate(0 0)" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="32" cy="15" r="10"/><path d="M40 12 L46 17 L40 19 M32 28 V55 L25 78 M32 55 L39 78 M32 32 L34 53"/></g></svg>Hacia la derecha</label><label class="check-row"><input type="radio" name="kCaptureSide_'+di+'" data-kcapture-side="'+di+'" value="left" '+(ds.captureSide==="left"?"checked":"")+'><svg viewBox="0 0 64 85" width="64" height="85" aria-hidden="true"><g transform="translate(64 0) scale(-1 1)" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="32" cy="15" r="10"/><path d="M40 12 L46 17 L40 19 M32 28 V55 L25 78 M32 55 L39 78 M32 32 L34 53"/></g></svg>Hacia la izquierda</label><label class="check-row"><input type="radio" name="kCaptureSide_'+di+'" data-kcapture-side="'+di+'" value="front" '+(ds.captureSide==="front"?"checked":"")+'><svg viewBox="0 0 64 85" width="64" height="85" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="32" cy="15" r="10"/><path d="M32 28 V55 L23 78 M32 55 L41 78 M15 52 L20 32 L44 32 L49 52"/><path d="M28 14h1 M35 14h1"/></g></svg>De frente o de espaldas</label>'+(ds.captureSide==="front"?'<div class="notice">Si no se puede distinguir flexión y extensión, utilice entrada manual u otra muestra.</div>':"")+'</fieldset>':"")+
     '<details class="help-panel"><summary>Ayuda: lado de grabación</summary><div class="help-content"><p>Seleccione el <strong>lado de la persona desde el que se ha grabado el vídeo</strong>, no el brazo que desea evaluar ni el lado de la pantalla en el que aparece el brazo.</p><p><strong>Derecho:</strong> cámara situada junto al costado derecho de la persona. En una vista lateral normal, sin efecto espejo, la persona mira hacia la derecha de la imagen.</p><p><strong>Izquierdo:</strong> cámara situada junto al costado izquierdo de la persona. En una vista lateral normal, sin efecto espejo, la persona mira hacia la izquierda de la imagen.</p><p>El programa aplica esta orientación a todos los hombros asignados en este JSON para distinguir la flexión (hacia delante) de la extensión (hacia atrás). Los marcadores anatómicos siguen indicando la extremidad evaluada.</p><p>Utilice una grabación lateral, sin invertir la imagen ni modificar el sentido de los ejes de Kinovea, y mantenga la orientación durante el periodo analizado. Si la persona cambia de orientación, utilice muestras independientes; si la vista no permite distinguir los movimientos, evalúe el hombro manualmente.</p></div></details></fieldset>'+
     '<label>Periodo de análisis<select data-krange-mode="'+di+'"><option value="all" '+(ds.range.mode==="all"?"selected":"")+'>Todo el vídeo</option><option value="interval" '+(interval?"selected":"")+'>Desde un tiempo hasta otro</option><option value="cycles" '+(cycles?"selected":"")+'>Número de ciclos visibles</option></select></label>'+
     (interval?'<label>Tiempo inicial (s)<input type="number" min="0" step="0.01" data-krange-start="'+di+'" value="'+range.start+'"></label><label>Tiempo final (s)<input type="number" min="0" step="0.01" data-krange-end="'+di+'" value="'+range.end+'"></label>':"")+
@@ -671,7 +671,7 @@ function renderKinovea(){
  m.querySelectorAll("[data-kcapture-side]").forEach(el=>el.onchange=()=>{
   if(!el.checked)return;
   const ds=kinoveaState.dataSets[Number(el.dataset.kcaptureSide)];
-  ds.captureSide=el.value==="right"||el.value==="left"?el.value:"";
+  ds.captureSide=["right","left","front"].includes(el.value)?el.value:"";
   dirty=true;renderKinovea();safeCalculate();
  });
  m.querySelectorAll("[data-ktask]").forEach(el=>el.onchange=()=>{kinoveaState.dataSets[Number(el.dataset.ktask)].task=el.value.trim();dirty=true;renderKinoveaSelectedTable();renderKinoveaFileList()});
@@ -818,7 +818,11 @@ function refreshManualReference(){
 function kDataSetExposure(ds,kind,side){
  const r=kDataSetRange(ds),frames=ds?.data?.frames||[];let total=0,base=null,maxPositive=0,minNegative=0,maxAbs=0;
  if(r.duration<=0)return {ds,seconds:0,pct:0,duration:0,angle:0};
- if(kind==="shoulder"&&!ds.captureSide)return {ds,seconds:NaN,pct:NaN,duration:r.duration,angle:NaN,pendingCaptureSide:true};
+ if(kind==="shoulder"&& !["right","left"].includes(ds.captureSide)){
+ const a=kDataSetExposure({...ds,captureSide:"right"},kind,side),b=kDataSetExposure({...ds,captureSide:"left"},kind,side);
+ if(Math.abs(a.seconds-b.seconds)<=1e-8)return {...a,ds,angle:a.angle===b.angle?a.angle:NaN};
+ return {ds,seconds:NaN,pct:NaN,duration:r.duration,angle:NaN,pendingCaptureSide:true};
+ }
  for(let i=0;i<frames.length-1;i++){
   const x=frames[i],y=frames[i+1],dt=Math.max(0,Math.min(y.time,r.end)-Math.max(x.time,r.start));if(dt<=0)continue;
   let va,vb;
@@ -1714,7 +1718,7 @@ function studyPostureIssues(){
      }else{
        if(kKinoveaAvailability(kind,side).state!=="ready"){add("Kinovea no evaluable; revise los marcadores o introduzca el dato manualmente");continue}
        const exposure=kForcedExposure(kind,side);
-       if(exposure.pendingCaptureSide){add("indique el lado de grabación");continue}
+       if(exposure.pendingCaptureSide){add("indique hacia dónde mira la persona");continue}
        if(!exposure.ds||!(exposure.duration>0)||!Number.isFinite(exposure.pct)||exposure.pct<0||exposure.pct>100)add("exposición Kinovea no válida");
      }
    }
