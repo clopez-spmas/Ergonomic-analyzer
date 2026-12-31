@@ -330,7 +330,7 @@ function recoveryRenderResult(result){
 }
 function recoverySyncOrganisation(){
  const r=recoveryState.lastResult;
- if(!r?.valid)return;
+ if(!r?.valid){for(const name of ["numPausas","tiempoPausas","pausaComer"])if(form.elements[name])form.elements[name].value="";return;}
  const pauses=(r.pauses||[]).filter(p=>p.habitual&&p.duration>=recoveryState.minPause&&(p.type!=="meal"||!r.meal||p.id!==r.meal.id));
  const shortMeals=(r.pauses||[]).filter(p=>p.habitual&&p.type==="meal"&&p.duration>=recoveryState.minPause&&(!r.meal||p.id!==r.meal.id));
  const meal=r.meal;
@@ -1128,8 +1128,8 @@ function calculate(){
  const span=shiftSpanMinutes(),presence=document.getElementById("duracionPresencia"),source=document.getElementById("fuenteDuracionJornada");
  if(presence)presence.textContent=span>0?fmt(span,1):"—";
  if(source)source.innerHTML=span>0?"<strong>Base temporal utilizada:</strong> intervalo entre hora de inicio y fin ("+fmt(span,0)+" min). Las pausas y la comida se descuentan después.":"<strong>Base temporal utilizada:</strong> duración efectiva/oficial indicada, al no disponer de un horario completo.";
- recoveryState.start=form.elements.horaInicio?.value||recoveryState.start||"";
- recoveryState.end=form.elements.horaFin?.value||recoveryState.end||"";
+ recoveryState.start=form.elements.horaInicio?.value||"";
+ recoveryState.end=form.elements.horaFin?.value||"";
  recoveryState.minPause=8;
  const recoveryResult=recoveryCalculateAndRender(),autoH=form.elements.recoveryInCycle?.checked?0:recoveryResult.valid?recoveryResult.hours:recoveryHours(eff,n("numPausas"),meal),rm=recoveryMultiplier(autoH);
  document.getElementById("recAutomatico").textContent=fmt(autoH,1)+" h";
@@ -1321,7 +1321,7 @@ function simSetInitialFromStudy(){
 // No sobrescribir una simulación que el usuario haya editado.
 function simRefreshFromStudyIfUnmodified(){
  if(studyRequiredIssues().length)return;
- if(!simulationState?.initialised)return;
+ if(!simulationState?.initialised){simSetInitialFromStudy();simRecoveryInitFromStudy();simulationState.recoveryBaseline=simClone(simRecoveryState);simulationState.recoveryCurrent=simClone(simRecoveryState);simCalculate();return;}
  if(simStateHasChanges(simulationState.baseline,simReadState())||simRecoveryHasChanges(simulationState.recoveryBaseline,simRecoveryState))return;
  if(manualExposureIssue("right").length||manualExposureIssue("left").length||kCaptureSideIssue("right").length||kCaptureSideIssue("left").length){
    const el=document.getElementById("simStatus");if(el)el.textContent="Revise el tiempo de referencia y los datos pendientes en la evaluación antes de iniciar la simulación.";
@@ -1700,6 +1700,7 @@ function studyPostureIssues(){
 }
 function refreshStudyGate(){
  const issues=studyRequiredIssues();
+ if(issues.length&&simulationState.initialised)simulationState={baseline:null,current:null,initialised:false};
  const screens=[...document.querySelectorAll(".screen:not(.simulation-recovery-screen)")];
  for(const screen of screens.filter(el=>["15","16"].includes(el.dataset.screen)||el.id==="ocraReportTablesScreen")){
    let panel=screen.querySelector("[data-ocra-study-gate]");
@@ -1731,13 +1732,20 @@ function studyRequiredIssues(){
  const add=(screen,label)=>issues.push({screen,label});
  const requireNumber=(screen,name,label,min=0)=>{if(!number(name,min))add(screen,label)};
  const start=present("horaInicio"),end=present("horaFin");
- if(start||end){if(!start||!end||shiftSpanMinutes()<=0)add("1","Horario de inicio y fin válido")}
+ if(start||end){if(!start||!end||field("horaInicio").value===field("horaFin").value||shiftSpanMinutes()<=0)add("1","Horario de inicio y fin válido")}
  else if(!(number("turnoEfectivoManual",1)||number("turnoOficial",1)))add("1","Duración del turno");
  requireNumber("1","noRepetitivo","Tiempo de trabajo no repetitivo");
  if(!field("recoveryReviewed")?.checked)add("1","Confirmar revisión de recuperación y pausas");
+ const intervals=[],shiftStart=recoveryTimeToMinutes(field("horaInicio")?.value),span=shiftSpanMinutes();
  for(const [i,p] of (recoveryState.pauses||[]).entries()){
-   if(!p.start||!p.end||p.start===p.end)add("1","Horario de pausa "+(i+1));
+   const a=recoveryTimeToMinutes(p.start),b=recoveryTimeToMinutes(p.end);
+   if(a===null||b===null||a===b||shiftStart===null||!span){add("1","Horario de pausa "+(i+1));continue}
+   const from=(a-shiftStart+1440)%1440,to=from+(b-a+1440)%1440;
+   if(to>span||intervals.some(x=>from<x.to&&to>x.from))add("1","Pausa fuera de jornada o solapada "+(i+1));
+   intervals.push({from,to});
  }
+ if(studyNetMinutes()<=0)add("3","Tiempo neto de trabajo repetitivo superior a cero");
+ if(!(studyCycleSeconds()>0))add("3","Tiempo de ciclo válido");
  if(!(number("ciclosEfectivos",1)||number("cicloObservado",0.000001)))add("3","Ciclos efectivos o tiempo de ciclo observado");
  for(const prefix of ["dx","ix"]){
    const side=prefix==="dx"?"derecha":"izquierda";
@@ -1746,12 +1754,16 @@ function studyRequiredIssues(){
    const selected=["CycleOver15","Cycle815","Cycle8","Half","Almost"].some(key=>field(prefix+"Stereo"+key)?.checked);
    if(!selected&&!field(prefix+"StereoReviewed")?.checked)add("6","Estereotipia · "+side);
    for(const [key,label] of [["34","3–4"],["57","5–7"],["810","8–10"]])requireNumber("7",prefix+"Fuerza"+key,"Borg "+label+" · "+side);
+   const forceTotal=["34","57","810"].reduce((sum,key)=>sum+n(prefix+"Fuerza"+key),0);
+   const forceLimit=field("fuerzaModo")?.value==="porcentaje"?100:studyCycleSeconds();
+   if(forceTotal>forceLimit+1e-8)add("7","Tiempo total de fuerza superior al periodo de referencia · "+side);
    const grip=field(prefix+"ManoAgarre")?.value;
    if(!grip)add("12","Tipo de agarre · "+side);
    if(grip&&grip!=="none")requireNumber("12",prefix+"ManoTiempo","Tiempo de agarre · "+side);
    requireNumber("12",prefix+"ManoDedoTiempo","Tiempo de uso de un dedo · "+side);
  }
  for(const key of ["A","B"])if(!form.querySelector('[name="comp'+key+'"]:checked'))add("14","Factores complementarios "+key);
+ for(const side of ["right","left"])for(const message of manualExposureIssue(side))if(message.startsWith("Mano-dedo"))add("12",message+" · "+(side==="right"?"derecha":"izquierda"));
  return issues.concat(studyPostureIssues());
 }
 function initCore(){
@@ -1785,7 +1797,7 @@ document.getElementById("homeBtn").addEventListener("click",()=>{if(confirm("¿V
 document.getElementById("saveBtn").addEventListener("click",async()=>{const d=values(),json=JSON.stringify(d,null,2),blob=new Blob([json],{type:"application/json"});try{if(window.showSaveFilePicker){const handle=await window.showSaveFilePicker({suggestedName:"estudio-ocra.json",types:[{description:"Estudio OCRA",accept:{"application/json":[".json"]}}]});const writable=await handle.createWritable();await writable.write(blob);await writable.close();dirty=false;status.textContent="Estudio guardado correctamente en la ubicación seleccionada.";}else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="estudio-ocra.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);dirty=false;status.textContent="Estudio guardado. El navegador ha utilizado su carpeta de descargas predeterminada.";}}catch(error){if(error?.name==="AbortError"){status.textContent="Guardado cancelado. El estudio no se ha modificado.";return}console.error("OCRA save:",error);status.textContent="No se ha podido guardar el estudio.";}});
 document.getElementById("loadBtn").addEventListener("click",()=>fileInput.click());
 fileInput.addEventListener("change",async()=>{const file=fileInput.files[0];if(!file)return;try{apply(JSON.parse(await file.text()))}catch(e){status.textContent="No se ha podido cargar el estudio. El archivo no tiene un formato OCRA válido."}fileInput.value=""});
-document.getElementById("newBtn").addEventListener("click",()=>{if(!confirm("¿Crear un estudio nuevo? Se perderán los datos no guardados."))return;form.reset();dirty=false;status.textContent="Nuevo estudio iniciado.";window.OCRA_Navigation.show(0);if(simulationState?.initialised)simSetInitialFromStudy();});
+document.getElementById("newBtn").addEventListener("click",()=>{if(!confirm("¿Crear un estudio nuevo? Se perderán los datos no guardados."))return;form.reset();kinoveaState={jsonFiles:[],dataSets:[],data:null,mapping:{},range:{mode:"all",start:0,end:0,cycles:1}};recoveryState={method:"schedule",start:"",end:"",minPause:8,pauses:[],mealId:null,lastResult:null};simulationState={baseline:null,current:null,initialised:false};simRecoveryState={start:"",end:"",minPause:8,pauses:[],lastResult:null};ensureManualPosture();recoveryRenderInputs();recoveryCalculateAndRender();renderKinovea();safeCalculate();dirty=false;status.textContent="Nuevo estudio iniciado.";window.OCRA_Navigation.show(0);});
 document.getElementById("simulationBtn")?.addEventListener("click",()=>{window.OCRA_Navigation?.showSimulation?.()});
 ["wordTablesBtn","resultsWordTablesBtn","simulationWordTablesBtn"].forEach(id=>document.getElementById(id)?.addEventListener("click",()=>{renderWordTables();window.OCRA_Navigation?.showReportTables?.()}));
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true}});
@@ -1971,9 +1983,9 @@ function renderWordTables(){
  const selected=[...document.querySelectorAll("[data-ocra-report-table]")].filter(x=>x.checked).map(x=>x.dataset.ocraReportTable);
  const blocks=[];
  if(selected.includes("study"))blocks.push(ocraReportTable("Resultados de la evaluación OCRA",ocraStudyReportRows()));
- if(selected.includes("simulation"))blocks.push(ocraReportTable("Resultados de la simulación OCRA",ocraSimulationReportRows()));
+ if(simulationState.initialised&&selected.includes("simulation"))blocks.push(ocraReportTable("Resultados de la simulación OCRA",ocraSimulationReportRows()));
  if(selected.includes("studyRiskSummary"))blocks.push(ocraStudyRiskSummaryTable());
- if(selected.includes("simulationRiskSummary"))blocks.push(ocraSimulationRiskSummaryTable());
+ if(simulationState.initialised&&selected.includes("simulationRiskSummary"))blocks.push(ocraSimulationRiskSummaryTable());
  host.innerHTML=blocks.join("")||'<p class="report-tables-empty">Seleccione al menos una tabla.</p>';
  host.querySelectorAll(".copy-report-table").forEach(button=>button.addEventListener("click",()=>copyOCRAReportTable(button)));
 }
