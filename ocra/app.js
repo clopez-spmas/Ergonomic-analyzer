@@ -725,7 +725,8 @@ function kDataSetExposure(ds,kind,side){
   }
   if(!Number.isFinite(va)||!Number.isFinite(vb))continue;
   if(base===null)base=va;
-  const v=kind==="wrist"?(va+vb)/2:(va+vb)/2-base;
+  // Hombro: ángulo anatómico respecto al tronco, incluso si el vídeo empieza elevado.
+  const v=kind==="elbow"?(va+vb)/2-base:(va+vb)/2;
   if(kind==="shoulder"){
    if(v>=80||v<-20)total+=dt;
    if(v>=80)maxPositive=Math.max(maxPositive,v);
