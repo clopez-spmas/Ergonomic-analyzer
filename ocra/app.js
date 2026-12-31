@@ -1649,6 +1649,18 @@ function initSimulation(){
 }
 
 function initCore(){
+document.querySelectorAll("[data-ocra-zero-force]").forEach(button=>button.addEventListener("click",()=>{
+ const prefix=button.dataset.ocraZeroForce;
+ ["Fuerza34","Fuerza57","Fuerza810"].forEach(key=>{form.elements[prefix+key].value="0"});
+ markDirty();
+}));
+["dx","ix"].forEach(prefix=>{
+ const grip=form.elements[prefix+"ManoAgarre"];
+ grip?.addEventListener("change",()=>{
+   if(grip.value==="none")form.elements[prefix+"ManoTiempo"].value="0";
+   markDirty();
+ });
+});
 initRecoverySchedule();
 initForceInputMode();
 initHandInputMode();
