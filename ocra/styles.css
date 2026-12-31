@@ -37,7 +37,7 @@
 .risk-scale-table tr[data-risk-class="light-red"] td{background:#f4cccc}
 .risk-scale-table tr[data-risk-class="red"] td{background:#ea9999}
 .risk-scale-table tr[data-risk-class="purple"] td{background:#d9b3e6}
-.recovery-info p,.screen[data-screen="4"] .notice{line-height:1.5;text-align:justify}
+.recovery-info p,.ocra-cycle-block .notice{line-height:1.5;text-align:justify}
 @media print{
  body{background:#fff!important}
  .ocra-header,.screen-nav,.study-toolbar,.status,.tables-toolbar,.screen-title,.notice{display:none!important}
@@ -251,3 +251,9 @@
 .ocra-direct-access h2{margin:0 0 20px}
 .ocra-direct-access .dashboard-card:focus-visible{outline:2px solid #0078d4;outline-offset:3px}
 @media(max-width:760px){.ocra-direct-access .dashboard-grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}}
+
+/* Separación de apartados dentro de las pantallas agrupadas. */
+.ocra-screen-block{min-width:0}
+.ocra-screen-block+.ocra-screen-block{margin-top:30px;padding-top:24px;border-top:1px solid #d8e0e8}
+.ocra-screen-block>h3{margin:0 0 8px}
+.ocra-screen-block-description{margin:0 0 16px;color:#718096;line-height:1.45}

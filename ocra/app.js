@@ -49,23 +49,16 @@ function initNavigation(){
    if(!directGrid)return;
    const descriptions={
      "Identificación del estudio":"Empresa, puesto y tarea evaluada.",
-     "Jornada y tiempos de trabajo":"Horario y tiempos de trabajo.",
-     "Pausas y recuperación":"Pausas, comida y recuperación.",
-     "Tiempo neto de trabajo repetitivo (TNTR)":"Tiempo disponible para el trabajo repetitivo.",
-     "Ciclos":"Ciclos efectivos y duración del ciclo.",
-     "Duración de la exposición":"Factor de duración de la tarea.",
-     "Acciones técnicas":"Acciones por ciclo y frecuencia.",
+     "Jornada y recuperación":"Horario, pausas, comida y recuperación.",
+     "Tiempos de exposición y ciclos":"TNTR, ciclos efectivos y multiplicador de duración.",
+     "Acciones técnicas y estereotipia":"Frecuencia de las acciones y repetición durante el ciclo.",
      "Fuerza":"Duración de cada nivel de fuerza.",
-     "Vídeos y archivos Kinovea":"Selección de vídeos y archivos JSON.",
-     "Asignación de marcadores":"Correspondencia anatómica y periodo de análisis.",
-     "Datos importados de Kinovea":"Revisión de los datos importados.",
+     "Análisis mediante Kinovea":"Archivos JSON, asignación de marcadores y revisión de datos.",
      "Postura de hombro":"Evaluación de hombro por extremidad.",
      "Postura de codo":"Evaluación de codo por extremidad.",
-     "Postura de muñeca":"Evaluación de muñeca por extremidad.",
-     "Mano - dedo":"Agarres y exposición de mano y dedo.",
-     "Estereotipia":"Repetición de acciones y ciclo.",
-     "Factor complementario":"Factores complementarios de la tarea.",
-     "Cálculo y resultado final":"Índices, niveles de riesgo y probabilidad de TME.",
+     "Postura de muñeca, mano y dedos":"Muñeca, agarres y exposición de mano y dedos.",
+     "Factores complementarios":"Factores complementarios de la tarea.",
+     "Resultados de la evaluación":"Índices, niveles de riesgo y probabilidad de TME.",
      "Simulación":"Simular mejoras y comprobar el efecto sobre los índices.",
      "Tablas para informe Word":"Consultar y copiar las tablas del estudio."
    };
@@ -755,10 +748,10 @@ function manualExposurePct(value,duration,mode){
 }
 function manualReferenceText(){
  const duration=kManualDuration();
- return duration>0?"Tiempo de referencia: "+fmt(duration,2)+" s · "+(n("ciclosEfectivos")>0?"ciclo calculado":"ciclo o periodo observado")+".":"Tiempo de referencia sin definir. Indique el ciclo o periodo observado en la pantalla Ciclos para introducir segundos.";
+ return duration>0?"Tiempo de referencia: "+fmt(duration,2)+" s · "+(n("ciclosEfectivos")>0?"ciclo calculado":"ciclo o periodo observado")+".":"Tiempo de referencia sin definir. Indique el ciclo o periodo observado en «Tiempos de exposición y ciclos» para introducir segundos.";
 }
 function manualReferenceHelp(){
- return '<details class="help-panel"><summary>Ayuda: tiempo de referencia para la entrada manual</summary><div class="help-content"><p>Introduzca los segundos acumulados de exposición dentro del <strong>ciclo o periodo de observación</strong>, no los segundos de toda la jornada. Se utiliza el ciclo calculado si se han indicado ciclos efectivos; en caso contrario, el tiempo de ciclo observado de la pantalla Ciclos.</p><p><strong>Cálculo:</strong> porcentaje de exposición = segundos en la postura o agarre / segundos del periodo de referencia × 100.</p><p><strong>Ejemplo:</strong> 30 segundos de postura forzada en una observación de 60 segundos equivalen al 50 %. Puede introducir 30 segundos o seleccionar porcentaje e introducir 50.</p><p>El periodo manual es independiente de los vídeos Kinovea, que conservan sus propios periodos de análisis. El tiempo neto de trabajo repetitivo se utiliza para ponderar el índice por duración; en la simulación se utiliza igualmente el ciclo o periodo simulado.</p><p>Si carga un estudio anterior en el que introdujo segundos de toda la jornada, revise esos tiempos o conviértalos a porcentajes antes de utilizar el resultado.</p></div></details>';
+ return '<details class="help-panel"><summary>Ayuda: tiempo de referencia para la entrada manual</summary><div class="help-content"><p>Introduzca los segundos acumulados de exposición dentro del <strong>ciclo o periodo de observación</strong>, no los segundos de toda la jornada. Se utiliza el ciclo calculado si se han indicado ciclos efectivos; en caso contrario, el tiempo de ciclo observado de «Tiempos de exposición y ciclos».</p><p><strong>Cálculo:</strong> porcentaje de exposición = segundos en la postura o agarre / segundos del periodo de referencia × 100.</p><p><strong>Ejemplo:</strong> 30 segundos de postura forzada en una observación de 60 segundos equivalen al 50 %. Puede introducir 30 segundos o seleccionar porcentaje e introducir 50.</p><p>El periodo manual es independiente de los vídeos Kinovea, que conservan sus propios periodos de análisis. El tiempo neto de trabajo repetitivo se utiliza para ponderar el índice por duración; en la simulación se utiliza igualmente el ciclo o periodo simulado.</p><p>Si carga un estudio anterior en el que introdujo segundos de toda la jornada, revise esos tiempos o conviértalos a porcentajes antes de utilizar el resultado.</p></div></details>';
 }
 function manualReferenceMarkup(){
  return '<div class="ocra-manual-reference"><div data-ocra-manual-reference aria-live="polite">'+escK(manualReferenceText())+'</div>'+manualReferenceHelp()+'</div>';
@@ -1006,7 +999,7 @@ function validateHandExposure(prefix,changedName){
  const sum=Math.max(0,kNum(finger.value,0))+Math.max(0,kNum(grip.value,0)),limit=mode==="porcentaje"?100:duration;
  const missing=mode!=="porcentaje"&&duration<=0&&sum>0,exceeded=sum>limit+1e-9;
  warning.hidden=!(missing||exceeded);
- warning.textContent=missing?"Indique un ciclo o periodo observado válido en la pantalla Ciclos.":"La suma del tiempo de uso de un solo dedo y del agarre no puede superar el tiempo de referencia (100 %).";
+ warning.textContent=missing?"Indique un ciclo o periodo observado válido en «Tiempos de exposición y ciclos».":"La suma del tiempo de uso de un solo dedo y del agarre no puede superar el tiempo de referencia (100 %).";
 }
 function initHandInputMode(){
  const el=document.getElementById("manoModo");if(!el)return;

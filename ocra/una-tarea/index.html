@@ -30,7 +30,7 @@
 
 <nav class="screen-nav" aria-label="Navegación del estudio">
   <button type="button" id="homeBtn" class="nav-secondary">Inicio</button>
-  <div class="screen-counter" id="screenCounter">Pantalla 1 de 17</div>
+  <div class="screen-counter" id="screenCounter">Pantalla 1 de 13</div>
   <button type="button" id="prevBtn" class="nav-secondary">Anterior</button>
   <button type="button" id="directAccessBtn" class="nav-secondary" aria-controls="ocraDirectAccess" aria-expanded="false">Accesos directos</button>
   <button type="button" id="nextBtn" class="nav-primary">Siguiente</button>
@@ -68,7 +68,10 @@
 </section>
 
 <section class="screen" data-screen="1">
-  <div class="screen-title"><span>2</span><div><h2>Jornada y tiempos de trabajo</h2><p>Defina el horario de presencia y, si procede, el trabajo no repetitivo. Las pausas se introducen en la pantalla siguiente.</p></div></div>
+  <div class="screen-title"><span>2</span><div><h2>Jornada y recuperación</h2><p>Horario de trabajo, pausas, comida y recuperación.</p></div></div>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading1">
+    <h3 id="ocraBlockHeading1">Jornada y tiempos de trabajo</h3>
+    <p class="ocra-screen-block-description">Defina el horario de presencia y, si procede, el trabajo no repetitivo.</p>
   <div class="form-grid">
     <label>Duración del turno oficial (min)<input name="turnoOficial" type="number" min="0" step="1"></label>
     <label>Duración efectiva del turno (solo si no se indican horas)<input name="turnoEfectivoManual" type="number" min="0" step="1"></label>
@@ -87,15 +90,15 @@
     </div>
     <div id="fuenteDuracionJornada" class="notice">Introduzca hora de inicio y fin para calcular automáticamente la duración de presencia.</div>
   </div>
-</section>
-
-<section class="screen" data-screen="2">
-  <div class="screen-title"><span>3</span><div><h2>Pausas y recuperación</h2><p>Introduzca todas las pausas habituales y la comida. Estos datos alimentan automáticamente el TNTR y el cálculo de recuperación.</p></div></div>
+  </section>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading2">
+    <h3 id="ocraBlockHeading2">Pausas y recuperación</h3>
+    <p class="ocra-screen-block-description">Introduzca todas las pausas habituales y la comida. Estos datos alimentan automáticamente el TNTR y el cálculo de recuperación.</p>
 
   <div class="calculation-box">
     <strong>Horario que se analizará</strong>
     <div class="recovery-info">
-      <p>El horario de inicio y finalización utilizado para el cálculo es el indicado en «Jornada y tiempos de trabajo».</p>
+      <p>El horario de inicio y finalización utilizado para el cálculo es el indicado en el apartado «Jornada y tiempos de trabajo».</p>
       <p><strong>Duración mínima de una pausa válida: 8 minutos</strong></p>
       <p>Para el cálculo de la recuperación, una pausa solo se considera válida cuando tiene una duración mínima de 8 minutos. Este valor es fijo y no puede modificarse.</p>
     </div>
@@ -139,10 +142,14 @@
       <p>Las pausas situadas en la hora previa a una comida válida o en la última hora del turno no añaden una hora adicional de recuperación. El procedimiento admite múltiples pausas de diferente duración y horario.</p>
     </div>
   </details>
+  </section>
 </section>
 
 <section class="screen" data-screen="3">
-  <div class="screen-title"><span>4</span><div><h2>Tiempo neto de trabajo repetitivo (TNTR)</h2><p>El programa calcula el tiempo neto una vez descontadas pausas, comida y trabajo no repetitivo.</p></div></div>
+  <div class="screen-title"><span>3</span><div><h2>Tiempos de exposición y ciclos</h2><p>Tiempo neto repetitivo, duración del ciclo y multiplicador de duración.</p></div></div>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading3">
+    <h3 id="ocraBlockHeading3">Tiempo neto de trabajo repetitivo (TNTR)</h3>
+    <p class="ocra-screen-block-description">El programa calcula el tiempo neto una vez descontadas pausas, comida y trabajo no repetitivo.</p>
   <div class="calculation-box">
     <strong>TNTR</strong>
     <div class="formula">TNTR = duración de presencia − pausas − comida − trabajo no repetitivo</div>
@@ -155,10 +162,10 @@
     </div>
   </div>
   <div class="notice">Cuando se han indicado hora de inicio y fin, esa franja completa es la base temporal. Las pausas y la comida se descuentan después, evitando descontarlas dos veces.</div>
-</section>
-
-<section class="screen" data-screen="4">
-  <div class="screen-title"><span>5</span><div><h2>Ciclos</h2><p>Compruebe la coherencia entre el TNTR, los ciclos efectivos y el tiempo de ciclo observado.</p></div></div>
+  </section>
+  <section class="ocra-screen-block ocra-cycle-block" aria-labelledby="ocraBlockHeading4">
+    <h3 id="ocraBlockHeading4">Ciclos</h3>
+    <p class="ocra-screen-block-description">Compruebe la coherencia entre el TNTR, los ciclos efectivos y el tiempo de ciclo observado.</p>
   <div class="form-grid">
     <label>Ciclos programados<input name="ciclosProgramados" type="number" min="0" step="1"></label>
     <label>Ciclos efectivos en el turno<input name="ciclosEfectivos" type="number" min="0" step="1"></label>
@@ -175,10 +182,10 @@
       <div><span>Concordancia</span><output id="alertaCiclo">—</output></div>
     </div>
   </div>
-</section>
-
-<section class="screen" data-screen="5">
-  <div class="screen-title"><span>6</span><div><h2>Duración de la exposición</h2><p>Multiplicador de duración según el TNTR.</p></div></div>
+  </section>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading5">
+    <h3 id="ocraBlockHeading5">Duración de la exposición</h3>
+    <p class="ocra-screen-block-description">Multiplicador de duración según el TNTR.</p>
   <div class="calculation-box">
     <strong>Resultado</strong>
     <div class="result-grid">
@@ -186,10 +193,14 @@
       <div><span>Multiplicador de duración</span><output id="multDuracion">—</output></div>
     </div>
   </div>
+  </section>
 </section>
 
 <section class="screen" data-screen="6">
-  <div class="screen-title"><span>7</span><div><h2>Acciones técnicas</h2><p>Introduzca las acciones observadas en un ciclo. El programa calcula las acciones por minuto y la frecuencia.</p></div></div>
+  <div class="screen-title"><span>4</span><div><h2>Acciones técnicas y estereotipia</h2><p>Frecuencia de las acciones técnicas y repetición durante el ciclo.</p></div></div>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading6">
+    <h3 id="ocraBlockHeading6">Acciones técnicas</h3>
+    <p class="ocra-screen-block-description">Introduzca las acciones observadas en un ciclo. El programa calcula las acciones por minuto y la frecuencia.</p>
   <div class="side-grid paired-side-grid">
     <fieldset><legend>Derecha (DX)</legend>
       <label>Acciones técnicas por ciclo<input name="dxAcciones" type="number" min="0" step="0.01"></label>
@@ -202,11 +213,33 @@
       <div class="result-grid one-column"><div><span>Acciones/min</span><output id="ixAccionesMin">—</output></div><div><span>Puntuación frecuencia</span><output id="ixFrecuencia">—</output></div></div>
     </fieldset>
   </div>
-  <div class="notice">Las acciones técnicas se introducen por ciclo. La conversión a acciones/minuto utiliza el único tiempo de ciclo observado indicado en la pantalla de ciclos.</div>
+  <div class="notice">Las acciones técnicas se introducen por ciclo. La conversión a acciones/minuto utiliza el único tiempo de ciclo observado indicado en «Tiempos de exposición y ciclos».</div>
+  </section>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading15">
+    <h3 id="ocraBlockHeading15">Estereotipia</h3>
+  <div class="side-grid paired-side-grid stereotypy-grid">
+    <fieldset><legend>Derecha (DX) · E) Estereotipia</legend>
+      <label class="check-row"><input type="checkbox" name="dxStereoCycleOver15"> Tiempo de ciclo superior a 15 segundos.</label>
+      <label class="check-row"><input type="checkbox" name="dxStereoCycle815"> Tiempo de ciclo entre 9 y 15 segundos.</label>
+      <label class="check-row"><input type="checkbox" name="dxStereoCycle8"> Tiempo de ciclo igual o inferior a 8 segundos.</label>
+      <label class="check-row"><input type="checkbox" name="dxStereoHalf"> Repetición de las mismas acciones técnicas la mayoría de las veces (más de la mitad).</label>
+      <label class="check-row"><input type="checkbox" name="dxStereoAlmost"> Repetición de las mismas acciones técnicas casi todo el tiempo.</label>
+      <div class="result-grid one-column"><div><span>Puntuación estereotipia DX</span><output id="dxStereoScore">0,00</output></div></div>
+    </fieldset>
+    <fieldset><legend>Izquierda (IX) · E) Estereotipia</legend>
+      <label class="check-row"><input type="checkbox" name="ixStereoCycleOver15"> Tiempo de ciclo superior a 15 segundos.</label>
+      <label class="check-row"><input type="checkbox" name="ixStereoCycle815"> Tiempo de ciclo entre 9 y 15 segundos.</label>
+      <label class="check-row"><input type="checkbox" name="ixStereoCycle8"> Tiempo de ciclo igual o inferior a 8 segundos.</label>
+      <label class="check-row"><input type="checkbox" name="ixStereoHalf"> Repetición de las mismas acciones técnicas la mayoría de las veces (más de la mitad).</label>
+      <label class="check-row"><input type="checkbox" name="ixStereoAlmost"> Repetición de las mismas acciones técnicas casi todo el tiempo.</label>
+      <div class="result-grid one-column"><div><span>Puntuación estereotipia IX</span><output id="ixStereoScore">0,00</output></div></div>
+    </fieldset>
+  </div>
+  </section>
 </section>
 
 <section class="screen" data-screen="7">
-  <div class="screen-title"><span>8</span><div><h2>Fuerza</h2><p>Introduzca la duración de cada nivel de fuerza durante el ciclo, por separado para DX e IX.</p></div></div>
+  <div class="screen-title"><span>5</span><div><h2>Fuerza</h2><p>Introduzca la duración de cada nivel de fuerza durante el ciclo, por separado para DX e IX.</p></div></div>
   <div class="calculation-box">
     <strong>Modo de introducción</strong>
     <div class="form-grid">
@@ -253,7 +286,10 @@
 </section>
 
 <section class="screen" data-screen="8">
-  <div class="screen-title"><span>9</span><div><h2>Vídeos y archivos Kinovea</h2><p>Seleccione los JSON correspondientes a los vídeos que se utilizarán para el estudio postural.</p></div></div>
+  <div class="screen-title"><span>6</span><div><h2>Análisis mediante Kinovea</h2><p>Seleccione la fuente de datos, configure los archivos y revise los datos importados.</p></div></div>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading8">
+    <h3 id="ocraBlockHeading8">Vídeos y archivos Kinovea</h3>
+    <p class="ocra-screen-block-description">Seleccione los JSON correspondientes a los vídeos que se utilizarán para el estudio postural.</p>
   <div class="calculation-box">
     <strong>Método de estudio de las posturas</strong>
     <div class="form-grid">
@@ -271,38 +307,41 @@
   </div>
   <div class="calculation-box">
     <strong>Periodo de análisis</strong>
-    <div id="kinoveaRangeSummary" class="notice">Cada vídeo se analiza como una muestra independiente. La tarea/fase, el periodo y el número de ciclos se configuran en la pantalla «Asignación de marcadores».</div>
+    <div id="kinoveaRangeSummary" class="notice">Cada vídeo se analiza como una muestra independiente. La tarea/fase, el periodo y el número de ciclos se configuran en el apartado «Asignación de marcadores» de esta pantalla.</div>
   </div>
-</section>
-
-<section class="screen" data-screen="8b">
-  <div class="screen-title"><span>10</span><div><h2>Asignación de marcadores</h2><p>Configure cada JSON de forma independiente: tarea/fase, periodo de análisis y correspondencia entre los marcadores de Kinovea y los puntos anatómicos.</p></div></div>
+  </section>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading9">
+    <h3 id="ocraBlockHeading9">Asignación de marcadores</h3>
+    <p class="ocra-screen-block-description">Configure cada JSON de forma independiente: tarea/fase, periodo de análisis y correspondencia entre los marcadores de Kinovea y los puntos anatómicos.</p>
   <div id="kinoveaMapping" class="calculation-box"><strong>Asignación de marcadores</strong><div class="placeholder">Cargue el JSON de Kinovea.</div></div>
-</section>
-
-<section class="screen" data-screen="9">
-  <div class="screen-title"><span>11</span><div><h2>Datos importados de Kinovea</h2><p>Comprobación de los datos que el programa ha leído del JSON.</p></div></div>
+  </section>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading10">
+    <h3 id="ocraBlockHeading10">Datos importados de Kinovea</h3>
+    <p class="ocra-screen-block-description">Comprobación de los datos que el programa ha leído del JSON.</p>
   <div id="kinoveaSummary" hidden></div>
   <div id="kinoveaDataTable" class="calculation-box"><div class="placeholder">Todavía no hay datos importados.</div></div>
+  </section>
 </section>
 
 <section class="screen" data-screen="10">
-  <div class="screen-title"><span>12</span><div><h2>Postura de hombro</h2><p>La fuente se selecciona para cada lado. Kinovea se utiliza cuando está disponible y puede sustituirse por datos MANUALES.</p></div></div>
+  <div class="screen-title"><span>7</span><div><h2>Postura de hombro</h2><p>La fuente se selecciona para cada lado. Kinovea se utiliza cuando está disponible y puede sustituirse por datos MANUALES.</p></div></div>
   <div id="ocraShoulderPanel" class="calculation-box"><div class="placeholder">Puede utilizar datos de Kinovea, introducirlos manualmente o combinar ambas fuentes.</div></div>
 </section>
 
 <section class="screen" data-screen="11">
-  <div class="screen-title"><span>13</span><div><h2>Postura de codo</h2><p>La fuente se selecciona para cada lado. Kinovea se utiliza cuando está disponible y puede sustituirse por datos MANUALES.</p></div></div>
+  <div class="screen-title"><span>8</span><div><h2>Postura de codo</h2><p>La fuente se selecciona para cada lado. Kinovea se utiliza cuando está disponible y puede sustituirse por datos MANUALES.</p></div></div>
   <div id="ocraElbowPanel" class="calculation-box"><div class="placeholder">Puede utilizar datos de Kinovea, introducirlos manualmente o combinar ambas fuentes.</div></div>
 </section>
 
 <section class="screen" data-screen="12">
-  <div class="screen-title"><span>14</span><div><h2>Postura de muñeca</h2><p>La fuente se selecciona para cada lado. Kinovea se utiliza cuando está disponible y puede sustituirse por datos MANUALES.</p></div></div>
+  <div class="screen-title"><span>9</span><div><h2>Postura de muñeca, mano y dedos</h2><p>Evalúe las posturas de muñeca y el uso de la mano y los dedos por extremidad.</p></div></div>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading13">
+    <h3 id="ocraBlockHeading13">Postura de muñeca</h3>
+    <p class="ocra-screen-block-description">La fuente se selecciona para cada lado. Kinovea se utiliza cuando está disponible y puede sustituirse por datos MANUALES.</p>
   <div id="ocraWristPanel" class="calculation-box"><div class="placeholder">Puede utilizar datos de Kinovea, introducirlos manualmente o combinar ambas fuentes.</div></div>
-</section>
-
-<section class="screen" data-screen="13">
-  <div class="screen-title"><span>15</span><div><h2>Mano - dedo</h2><p></p></div></div>
+  </section>
+  <section class="ocra-screen-block" aria-labelledby="ocraBlockHeading14">
+    <h3 id="ocraBlockHeading14">Mano - dedo</h3>
   <div class="calculation-box">
     <strong>Modo de introducción del tiempo de agarre</strong>
     <div class="form-grid">
@@ -364,33 +403,11 @@
       <p>Seleccione el tipo de agarre que corresponda a la forma en que se sujeta el objeto durante la actividad analizada.</p>
     </div>
   </details>
+  </section>
 </section>
 
 <section class="screen" data-screen="14">
-  <div class="screen-title"><span>16</span><div><h2>Estereotipia</h2><p></p></div></div>
-  <div class="side-grid paired-side-grid stereotypy-grid">
-    <fieldset><legend>Derecha (DX) · E) Estereotipia</legend>
-      <label class="check-row"><input type="checkbox" name="dxStereoCycleOver15"> Tiempo de ciclo superior a 15 segundos.</label>
-      <label class="check-row"><input type="checkbox" name="dxStereoCycle815"> Tiempo de ciclo entre 9 y 15 segundos.</label>
-      <label class="check-row"><input type="checkbox" name="dxStereoCycle8"> Tiempo de ciclo igual o inferior a 8 segundos.</label>
-      <label class="check-row"><input type="checkbox" name="dxStereoHalf"> Repetición de las mismas acciones técnicas la mayoría de las veces (más de la mitad).</label>
-      <label class="check-row"><input type="checkbox" name="dxStereoAlmost"> Repetición de las mismas acciones técnicas casi todo el tiempo.</label>
-      <div class="result-grid one-column"><div><span>Puntuación estereotipia DX</span><output id="dxStereoScore">0,00</output></div></div>
-    </fieldset>
-    <fieldset><legend>Izquierda (IX) · E) Estereotipia</legend>
-      <label class="check-row"><input type="checkbox" name="ixStereoCycleOver15"> Tiempo de ciclo superior a 15 segundos.</label>
-      <label class="check-row"><input type="checkbox" name="ixStereoCycle815"> Tiempo de ciclo entre 9 y 15 segundos.</label>
-      <label class="check-row"><input type="checkbox" name="ixStereoCycle8"> Tiempo de ciclo igual o inferior a 8 segundos.</label>
-      <label class="check-row"><input type="checkbox" name="ixStereoHalf"> Repetición de las mismas acciones técnicas la mayoría de las veces (más de la mitad).</label>
-      <label class="check-row"><input type="checkbox" name="ixStereoAlmost"> Repetición de las mismas acciones técnicas casi todo el tiempo.</label>
-      <div class="result-grid one-column"><div><span>Puntuación estereotipia IX</span><output id="ixStereoScore">0,00</output></div></div>
-    </fieldset>
-  </div>
-  
-</section></section>
-
-<section class="screen" data-screen="14">
-  <div class="screen-title"><span>16</span><div><h2>Factor complementario</h2><p>Seleccione una sola respuesta en cada grupo. La selección se utilizará para calcular el factor complementario.</p></div></div>
+  <div class="screen-title"><span>10</span><div><h2>Factores complementarios</h2><p>Seleccione una sola respuesta en cada grupo. La selección se utilizará para calcular el factor complementario.</p></div></div>
   <div class="side-grid">
     <fieldset><legend>Bloque A: Factores físico-mecánicos</legend>
       <div class="checklist">
@@ -431,7 +448,7 @@
 </section>
 
 <section class="screen" data-screen="15">
-  <div class="screen-title"><span>17</span><div><h2>Cálculo y resultado final</h2></div></div>
+  <div class="screen-title"><span>11</span><div><h2>Resultados de la evaluación</h2></div></div>
   <div id="manualExposureValidation" class="notice" role="alert" hidden></div>
   <div class="final-side-grid">
     <section class="final-side"><h3>Extremidad derecha</h3><div class="result-list">
@@ -489,9 +506,9 @@
   <p class="source-note">Estimación del Excel CENEA, no probabilidad individual de lesión. Los valores superiores al 100 % quedan fuera de la interpretación probabilística.</p>
   <div class="simulation-actions"><button type="button" class="toolbar-btn" id="resultsWordTablesBtn">Abrir tablas para Word</button></div>
 </section>
-</section>
+
 <section class="screen" data-screen="16">
-  <div class="screen-title"><span>18</span><div><h2>Simulación</h2><p>Modifique temporalmente los factores estudiados para comprobar cómo cambia el índice OCRA. El estudio original no se modifica.</p></div></div>
+  <div class="screen-title"><span>12</span><div><h2>Simulación</h2><p>Modifique temporalmente los factores estudiados para comprobar cómo cambia el índice OCRA. El estudio original no se modifica.</p></div></div>
   <div class="calculation-box simulation-summary-top">
     <strong>Resumen de cambios</strong>
     <div id="simChangesList" class="simulation-changes"><div class="placeholder">No se han realizado cambios.</div></div>
@@ -576,10 +593,11 @@
   <div class="calculation-box selected-box"><strong>Resultado de la simulación</strong><div class="side-grid paired-side-grid">
     <fieldset><legend>Derecha (DX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultDx">—</output></div><div><span>Clasificación</span><output id="simClassificationDx">—</output></div><div><span>Probabilidad estimada de TME</span><output id="simTmeProbabilityDx">—</output></div></div></fieldset>
     <fieldset><legend>Izquierda (IX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultIx">—</output></div><div><span>Clasificación</span><output id="simClassificationIx">—</output></div><div><span>Probabilidad estimada de TME</span><output id="simTmeProbabilityIx">—</output></div></div></fieldset>
-  </div><p class="source-note">Estimación del Excel CENEA, no probabilidad individual de lesión. Los valores superiores al 100 % quedan fuera de la interpretación probabilística.</p><div id="simExposureValidation" class="notice" role="alert" hidden></div><div id="simStatus" class="notice"></div></div></section>
+  </div><p class="source-note">Estimación del Excel CENEA, no probabilidad individual de lesión. Los valores superiores al 100 % quedan fuera de la interpretación probabilística.</p><div id="simExposureValidation" class="notice" role="alert" hidden></div><div id="simStatus" class="notice"></div></div>
+</section>
 
 <section class="screen" data-screen="18" id="ocraReportTablesScreen">
-  <div class="screen-title"><span>20</span><div><h2>Tablas para informe Word</h2><p>Seleccione de forma independiente la tabla de resultados de la evaluación y la tabla de la simulación. Cada tabla puede copiarse por separado y pegarse directamente en Word.</p></div></div>
+  <div class="screen-title"><span>13</span><div><h2>Tablas para informe Word</h2><p>Seleccione de forma independiente la tabla de resultados de la evaluación y la tabla de la simulación. Cada tabla puede copiarse por separado y pegarse directamente en Word.</p></div></div>
   <div class="report-table-selectors">
     <label><input type="checkbox" data-ocra-report-table="study" checked> Resultados de la evaluación OCRA</label>
     <label><input type="checkbox" data-ocra-report-table="simulation" checked> Resultados de la simulación OCRA</label>
@@ -593,7 +611,7 @@
 </section>
 
 <section class="screen simulation-recovery-screen" data-screen="17" hidden>
-  <div class="screen-title"><span>18</span><div><h2>Pausas y recuperación de la simulación</h2><p>Modifique las pausas del escenario para recalcular las horas sin recuperación adecuada y los factores de recuperación y duración.</p></div></div>
+  <div class="screen-title"><span>12</span><div><h2>Pausas y recuperación de la simulación</h2><p>Modifique las pausas del escenario para recalcular las horas sin recuperación adecuada y los factores de recuperación y duración.</p></div></div>
   <div class="simulation-actions"><button type="button" class="toolbar-btn" id="simCloseRecoveryBtn">Volver a la simulación</button></div>
   <div class="calculation-box">
     <strong>Horario simulado</strong>
