@@ -1649,6 +1649,32 @@ function initSimulation(){
 }
 
 // Reglas de cumplimentación del estudio; independientes de las fórmulas OCRA.
+// Cumplimentación postural por articulación, extremidad y fuente seleccionada.
+function studyPostureIssues(){
+ const issues=[],p=ensureManualPosture(),duration=kManualDuration();
+ const sections={shoulder:["10","Hombro"],elbow:["11","Codo"],wrist:["12","Muñeca"]};
+ for(const [kind,[screen,label]] of Object.entries(sections)){
+   for(const side of ["right","left"]){
+     const name=label+" · "+(side==="right"?"derecha":"izquierda");
+     const add=message=>issues.push({screen,label:name+": "+message});
+     const entry=p[kind][side];
+     if(entry.source==="manual"){
+       const value=entry.flex,mode=p.modes[kind];
+       if(value===null||value===undefined||value===""){add("tiempo de exposición pendiente");continue}
+       if(!Number.isFinite(value)||value<0){add("tiempo de exposición no válido");continue}
+       if(mode==="porcentaje"){if(value>100)add("exposición superior al 100 %")}
+       else if(value>0&&duration<=0)add("falta un periodo de referencia válido");
+       else if(value>duration+1e-8)add("exposición superior al periodo de referencia");
+     }else{
+       if(kKinoveaAvailability(kind,side).state!=="ready"){add("Kinovea no evaluable; revise los marcadores o introduzca el dato manualmente");continue}
+       const exposure=kForcedExposure(kind,side);
+       if(exposure.pendingCaptureSide){add("indique el lado de grabación");continue}
+       if(!exposure.ds||!(exposure.duration>0)||!Number.isFinite(exposure.pct)||exposure.pct<0||exposure.pct>100)add("exposición Kinovea no válida");
+     }
+   }
+ }
+ return issues;
+}
 function studyRequiredIssues(){
  const issues=[];
  const field=name=>form.elements[name];
@@ -1678,7 +1704,7 @@ function studyRequiredIssues(){
    requireNumber("12",prefix+"ManoDedoTiempo","Tiempo de uso de un dedo · "+side);
  }
  for(const key of ["A","B"])if(!form.querySelector('[name="comp'+key+'"]:checked'))add("14","Factores complementarios "+key);
- return issues;
+ return issues.concat(studyPostureIssues());
 }
 function initCore(){
 ["dx","ix"].forEach(prefix=>{
