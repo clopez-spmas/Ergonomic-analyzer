@@ -31,6 +31,7 @@ function initNavigation(){
    if(recoveryScreen){recoveryScreen.hidden=true;recoveryScreen.classList.remove("active");}
    directOpen=true;
    directPanel.hidden=false;
+   refreshDirectAccessStatus();
    directBtn.textContent="Volver al apartado";
    directBtn.setAttribute("aria-expanded","true");
    counter.textContent="Accesos directos";
@@ -45,6 +46,24 @@ function initNavigation(){
    directBtn?.focus();
  }
 
+ function refreshDirectAccessStatus(){
+   if(!directGrid)return;
+   const issues=studyRequiredIssues();
+   directGrid.querySelectorAll("[data-ocra-completion]").forEach(label=>{
+     const id=label.dataset.ocraCompletion;
+     if(id==="0"){
+       const names=["empresa","departamento","fecha","area","puesto","tarea"];
+       const count=names.filter(name=>String(form.elements[name]?.value??"").trim()!=="").length;
+       label.textContent=count===names.length?"Completado":count?"En curso":"Pendiente";
+     }else if(id==="8"){
+       const p=ensureManualPosture();
+       const selected=["shoulder","elbow","wrist"].some(kind=>["right","left"].some(side=>p[kind][side].source==="kinovea"));
+       label.textContent=!selected?"Opcional":issues.some(issue=>/Kinovea|lado de grabación/.test(issue.label))?"Pendiente":"Completado";
+     }else{
+       label.textContent=issues.some(issue=>issue.screen===id)?"Pendiente":"Completado";
+     }
+   });
+ }
  function buildDirectAccess(){
    if(!directGrid)return;
    const descriptions={
@@ -73,6 +92,7 @@ function initNavigation(){
      heading.textContent=title;description.textContent=descriptions[title]||"";
      body.append(heading,description);
      if(shortcut){const label=document.createElement("em");label.textContent=shortcut[1];body.append(label);}
+     else{const label=document.createElement("em");label.dataset.ocraCompletion=screen.dataset.screen;label.textContent="Pendiente";body.append(label);}
      card.append(number,body);
      card.addEventListener("click",()=>{
        if(screen.id==="ocraReportTablesScreen")renderWordTables();
