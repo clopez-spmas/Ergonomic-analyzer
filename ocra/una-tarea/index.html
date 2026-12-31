@@ -110,6 +110,8 @@
 
   <div class="calculation-box selected-box">
     <strong>Resultado del procedimiento de recuperación</strong>
+    <div class="ocra-help-row"><label class="check-row"><input type="checkbox" name="recoveryInCycle"> Existe recuperación adecuada dentro del ciclo</label><button type="button" class="ocra-help-trigger" data-ocra-cycle-recovery-help aria-label="Recuperación dentro del ciclo" aria-haspopup="dialog">?</button></div>
+    <template id="ocraCycleRecoveryHelp"><div class="help-content"><p>La hoja CENEA v16 (casilla F35) permite indicar si existe recuperación dentro del ciclo. Marque esta opción únicamente cuando el técnico haya constatado que procede considerar dicha recuperación.</p><p>Al marcarla, la hoja establece 0 horas calculadas sin recuperación adecuada y un multiplicador de recuperación de 1,00 (O19 y O21). Si no se marca, se utiliza el procedimiento de recuperación habitual.</p><p>La casilla no especifica una duración mínima en segundos. La recuperación dentro del ciclo no modifica el cálculo del tiempo neto de trabajo repetitivo de la hoja; mantenga el registro de las pausas de la jornada.</p></div></template>
     <div class="result-grid">
       <div><span>Horas sin recuperación adecuada</span><output id="recAutomatico">—</output></div>
       <div><span>Multiplicador de recuperación</span><output id="recMultAutomatico">—</output></div>
@@ -599,6 +601,7 @@
   </div>
   <div class="calculation-box selected-box">
     <strong>Resultado de recuperación</strong>
+    <div class="ocra-help-row"><label class="check-row"><input type="checkbox" id="simRecoveryInCycle"> Existe recuperación adecuada dentro del ciclo</label><button type="button" class="ocra-help-trigger" data-ocra-cycle-recovery-help aria-label="Recuperación dentro del ciclo" aria-haspopup="dialog">?</button></div>
     <div class="result-grid">
       <div><span>Horas sin recuperación adecuada</span><output id="simRecoveryScheduleHours">—</output></div>
       <div><span>Factor de recuperación</span><output id="simRecoveryScheduleFactor">—</output></div>
