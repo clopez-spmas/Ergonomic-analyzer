@@ -626,6 +626,7 @@ function renderKinoveaSelectedTable(){
  t.innerHTML='<div class="result-table-wrap"><table class="compact-table"><thead><tr><th>Archivo</th><th>JSON</th><th>Tarea / fase</th><th>Periodo propio</th><th>Lado de grabación</th><th>Marcadores seleccionados</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function renderKinovea(){
+ renderKinoveaFileList();
  const t=document.getElementById("kinoveaDataTable"),m=document.getElementById("kinoveaMapping");
  if(!(kinoveaState.dataSets||[]).length){
   t.innerHTML='<div class="placeholder">Todavía no hay datos importados.</div>';
@@ -1086,40 +1087,39 @@ function restoreKinoveaState(saved){
 }
 
 function renderKinoveaFileList(){
- const el=document.getElementById("kinoveaFileList");if(!el)return;
+ const el=document.getElementById("kinoveaFileList"),host=document.getElementById("kinoveaFileInputs");if(!el||!host)return;
  const files=(kinoveaState.dataSets||[]).map(kNormaliseDataSet);
- const tasks=[...new Set(files.map(x=>x.task.trim()).filter(Boolean))];
- el.innerHTML=files.length
-  ? "<strong>JSON cargados: "+files.length+"</strong><ul>"+files.map((x,i)=>"<li><span>"+(i+1)+". "+escK(x.fileName)+(x.task?" · "+escK(x.task):"")+"</span> <button type=\"button\" class=\"toolbar-btn\" data-remove-kinovea=\""+i+"\">Eliminar</button></li>").join("")+"</ul>"+(tasks.length>1?'<div class="notice"><strong>Revisión:</strong> se han indicado varias tareas/fases. Confirme que las muestras que se van a integrar corresponden a la misma tarea evaluada.</div>':"")
-  : "No hay JSON seleccionados.";
- el.querySelectorAll("[data-remove-kinovea]").forEach(btn=>btn.addEventListener("click",()=>{
-  const index=Number(btn.dataset.removeKinovea);
-  kinoveaState.dataSets.splice(index,1);
-  kinoveaState.jsonFiles=kinoveaState.dataSets.map(x=>x.fileName);
-  kinoveaState.data=kinoveaState.dataSets[0]?.data||null;
-  dirty=true;
-  ensurePostureSourcesAvailable();
-  renderKinovea();
-  renderKinoveaFileList();
-  safeCalculate();
-  kSetStatus("JSON eliminado. El estudio continúa con los archivos restantes.");
- }));
+ host.replaceChildren();
+ files.forEach((ds,i)=>{
+ const box=document.createElement("div");box.className="calculation-box";
+ box.innerHTML='<strong>JSON '+(i+1)+' · '+escK(ds.fileName)+'</strong><div>Datos cargados en el estudio</div><button type="button" class="toolbar-btn" data-replace>Sustituir archivo</button> <button type="button" class="toolbar-btn" data-remove>Eliminar</button><input type="file" accept=".json,application/json" hidden>';
+ const input=box.querySelector("input");
+ box.querySelector("[data-replace]").onclick=()=>input.click();
+ input.onchange=async()=>{if(!input.files[0])return;try{await loadKinoveaJson(input.files[0],i);safeCalculate()}catch(err){kSetStatus("Error al leer el JSON: "+err.message)}};
+ box.querySelector("[data-remove]").onclick=()=>{kinoveaState.dataSets.splice(i,1);kinoveaState.jsonFiles=kinoveaState.dataSets.map(x=>x.fileName);kinoveaState.data=kinoveaState.dataSets[0]?.data||null;dirty=true;ensurePostureSourcesAvailable();renderKinovea();renderKRange();safeCalculate()};
+ host.append(box);
+ });
+ el.textContent=files.length?files.length+" archivo(s) JSON cargado(s).":"";
+ el.hidden=!files.length;
+ if(!files.length)addKinoveaFileInput();
 }
+
 async function sha256Hex(text){
  const bytes=new TextEncoder().encode(text);
  const hash=await crypto.subtle.digest("SHA-256",bytes);
  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-async function loadKinoveaJson(file){
+async function loadKinoveaJson(file,replaceIndex=null){
  const txt=await file.text();
  const raw=JSON.parse(txt);
  const data=parseKinovea(raw);
  kinoveaState.dataSets=kinoveaState.dataSets||[];
  const hash=await sha256Hex(txt);
- if(kinoveaState.dataSets.some(x=>x.sha256===hash))return;
+ if(kinoveaState.dataSets.some((x,i)=>x.sha256===hash&&i!==replaceIndex))throw Error("Este JSON ya está cargado.");
+ if(replaceIndex===null&&kinoveaState.dataSets.length>=12)throw Error("Máximo de 12 archivos.");
  const ds={id:"kinovea_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),fileName:file.name,importedAt:new Date().toISOString(),producer:data.producer,kinoveaVersion:(data.producer||"").match(/Kinovea[.\s_-]*([0-9.]+)/i)?.[1]||null,sha256:hash,rawJson:raw,data,mapping:{},task:"",captureSide:"",range:{mode:"all",start:0,end:data.duration,cycles:1}};
- kinoveaState.dataSets.push(ds);
- kinoveaState.data=kinoveaState.data||data;
+ if(replaceIndex===null)kinoveaState.dataSets.push(ds);else kinoveaState.dataSets.splice(replaceIndex,1,ds);
+ kinoveaState.data=kinoveaState.dataSets[0]?.data||null;
  kinoveaState.jsonFiles=kinoveaState.dataSets.map(x=>x.fileName);
  if(kinoveaState.dataSets.length===1)kinoveaState.range={mode:"all",start:0,end:data.duration,cycles:1};
  ensurePostureSourcesAvailable();
@@ -1184,10 +1184,10 @@ function safeCalculate(){try{calculate();refreshManualReference();renderHandPost
 function markDirty(){dirty=true;status.textContent="";safeCalculate()}
 function addKinoveaFileInput(){
  const container=document.getElementById("kinoveaFileInputs");if(!container)return;
- const count=container.querySelectorAll("input[data-kinovea-file]").length;
+ const count=(kinoveaState.dataSets||[]).length+container.querySelectorAll("input[data-kinovea-file]").length;
  if(count>=12){kSetStatus("Ya se han alcanzado los 12 archivos JSON permitidos.");return}
  const slot=count+1,wrap=document.createElement("label");wrap.setAttribute("data-kinovea-slot",slot);
- wrap.innerHTML="JSON "+slot+'<input type="file" accept=".json,application/json" data-kinovea-file><small>Seleccione un archivo desde cualquier carpeta.</small>';
+ wrap.innerHTML="JSON "+slot+'<input type="file" accept=".json,application/json" data-kinovea-file>';
  container.appendChild(wrap);
  const input=wrap.querySelector("input");
  input.addEventListener("change",async e=>{
