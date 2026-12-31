@@ -18,6 +18,8 @@
 .ocra-help-actions{display:flex;justify-content:flex-end;margin-top:20px}
 .ocra-manual-reference{margin:12px 0;font-weight:600}
 .ocra-manual-reference .ocra-help-row{margin:6px 0}
+.ocra-bottom-nav{justify-content:flex-end;flex-wrap:wrap;margin:25px 0 20px;gap:10px}
+.ocra-bottom-nav [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -28,13 +30,10 @@
   <p>Estudio de movimientos repetitivos y exposición de la extremidad superior.</p>
 </header>
 
-<nav class="screen-nav" aria-label="Navegación del estudio">
+<div class="screen-nav" aria-label="Estado del estudio">
   <button type="button" id="homeBtn" class="nav-secondary">Inicio</button>
   <div class="screen-counter" id="screenCounter">Pantalla 1 de 13</div>
-  <button type="button" id="prevBtn" class="nav-secondary">Anterior</button>
-  <button type="button" id="directAccessBtn" class="nav-secondary" aria-controls="ocraDirectAccess" aria-expanded="false">Accesos directos</button>
-  <button type="button" id="nextBtn" class="nav-primary">Siguiente</button>
-</nav>
+</div>
 
 <section class="study-toolbar">
   <button type="button" id="saveBtn" class="toolbar-btn">Guardar estudio</button>
@@ -638,6 +637,11 @@
   </div>
 </section>
 </form>
+<nav class="screen-nav ocra-bottom-nav" aria-label="Navegación del estudio">
+  <button type="button" id="prevBtn" class="nav-secondary">Anterior</button>
+  <button type="button" id="directAccessBtn" class="nav-secondary" aria-controls="ocraDirectAccess" aria-expanded="false">Accesos directos</button>
+  <button type="button" id="nextBtn" class="nav-primary">Siguiente</button>
+</nav>
 <script src="../app.js"></script>
 </body>
 </html>
