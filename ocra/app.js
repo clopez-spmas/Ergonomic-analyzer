@@ -810,7 +810,7 @@ function refreshManualReference(){
     if(host)host.innerHTML=kAnalysisRows(kind);
     ["right","left"].forEach(side=>{
      const el=document.getElementById("postureSideScore_"+kind+"_"+side);
-     if(el)el.textContent=fmt(kPostureSideScore(kind,side),2);
+     if(el)el.textContent=ensureManualPosture()[kind][side].source==="manual"&&ensureManualPosture()[kind][side].flex==null?"—":fmt(kPostureSideScore(kind,side),2);
     });
    });
  }
@@ -877,6 +877,7 @@ function postureTimeLabel(seconds){
 }
 function kManualRows(kind,side){
  const {seconds,pct,duration}=kForcedExposure(kind,side),label=side==="right"?"Derecha":"Izquierda";
+ if(ensureManualPosture()[kind][side].flex==null)return "<tr><td>"+label+"</td><td>MANUAL</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>";
  const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°";
  const table=kind==="shoulder"?postureShoulderTable:kind==="elbow"?postureElbowTable:postureWristTable;
  return '<tr><td>'+label+'</td><td>MANUAL</td><td>'+criterion+'</td><td>'+(duration>0||postureModeForKind(kind)==="segundos"?postureTimeLabel(seconds):"—")+'</td><td>'+fmt(pct,2)+' %</td><td>'+fmt(Number.isFinite(pct)&&pct<=100+1e-8?postureScore(table,pct):NaN,2)+'</td></tr>';
@@ -937,7 +938,7 @@ function kManualControls(kind,side,threshold){
  const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?(p.source==="kinovea"?"Flexo-extensión proyectada >60° (Kinovea); prono-supinación: evaluación manual":"Flexo-extensión >60° o prono-supinación >60°"):(p.source==="kinovea"?"Flexión/extensión proyectada >45° (vista lateral)":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°");
  const scoreLabel=kind==="shoulder"?"Puntuación hombro":kind==="elbow"?"Puntuación codo":"Puntuación muñeca";
  const scoreId="postureSideScore_"+kind+"_"+side;
- return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · no evaluable (ver aviso)":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':(kManualDuration()>0?'max="'+kManualDuration()+'" ':'')+'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+(p.flex==null?"":fmt(p.flex,2).replace(",","."))+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+fmt(kPostureSideScore(kind,side),2)+'</output></div></div></fieldset>';
+ return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · no evaluable (ver aviso)":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':(kManualDuration()>0?'max="'+kManualDuration()+'" ':'')+'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+(p.flex==null?"":fmt(p.flex,2).replace(",","."))+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+(p.source==='manual'&&p.flex==null?'—':fmt(kPostureSideScore(kind,side),2))+'</output></div></div></fieldset>';
 }
 function initPostureInputMode(){
  const el=document.getElementById("postureModo");if(!el)return;
@@ -1044,11 +1045,12 @@ function renderHandPosture(){
  ["dx","ix"].forEach(prefix=>{
   const grip=document.querySelector('[name="'+prefix+'ManoAgarre"]'),pct=document.getElementById(prefix+"ManoPct"),score=document.getElementById(prefix+"ManoScore"),gripScoreEl=document.getElementById(prefix+"ManoAgarreScore"),fingerPctEl=document.getElementById(prefix+"ManoDedoPct"),fingerScoreEl=document.getElementById(prefix+"ManoDedoScore"),duration=kManualDuration(),p=handInputPct(prefix+"ManoTiempo",duration),fingerPct=handInputPct(prefix+"ManoDedoTiempo",duration),valid=Number.isFinite(p)&&Number.isFinite(fingerPct)&&p+fingerPct<=100+1e-8,fingerScore=valid?postureScore(postureFingerTable,fingerPct):NaN,gripScore=valid?((grip?.value==="none"||grip?.value==="grip")?0:postureScore(postureHandTable,p)):NaN;
    validateHandExposure(prefix,prefix+"ManoTiempo");
-  if(pct)pct.textContent=fmt(p,2)+" %";
-  if(fingerPctEl)fingerPctEl.textContent=fmt(fingerPct,2)+" %";
-  if(gripScoreEl)gripScoreEl.textContent=fmt(gripScore,2);
-  if(fingerScoreEl)fingerScoreEl.textContent=fmt(fingerScore,2);
-  if(score)score.textContent=fmt(fingerScore+gripScore,2);
+  const gripReady=!!grip?.value&&(grip.value==="none"||studyFieldPresent(prefix+"ManoTiempo")),fingerReady=studyFieldPresent(prefix+"ManoDedoTiempo"),referenceReady=document.getElementById("manoModo")?.value==="porcentaje"||duration>0;
+  if(pct)pct.textContent=gripReady&&referenceReady?fmt(p,2)+" %":"—";
+  if(fingerPctEl)fingerPctEl.textContent=fingerReady&&referenceReady?fmt(fingerPct,2)+" %":"—";
+  if(gripScoreEl)gripScoreEl.textContent=gripReady&&referenceReady?fmt(gripScore,2):"—";
+  if(fingerScoreEl)fingerScoreEl.textContent=fingerReady&&referenceReady?fmt(fingerScore,2):"—";
+  if(score)score.textContent=gripReady&&fingerReady&&referenceReady?fmt(fingerScore+gripScore,2):"—";
  });
 }
 function postureScores(){
@@ -1121,8 +1123,21 @@ async function loadKinoveaJson(file){
  kSetStatus("JSON de Kinovea cargado correctamente. El estudio conservará una copia del JSON original.");
 }
 
+function studyFieldPresent(name){const el=form.elements[name];return !!el&&String(el.value??"").trim()!==""&&Number.isFinite(Number(el.value))&&Number(el.value)>=0}
+function updateInterruptionApplicability(){
+ for(const prefix of ["dx","ix"]){
+  const el=form.elements[prefix+"Interrupciones"];if(!el)continue;
+  const cycle=studyCycleSeconds(),known=studyFieldPresent(prefix+"Acciones")&&cycle>0;
+  const na=known&&n(prefix+"Acciones")*60/cycle<37.5;
+  const empty=el.querySelector('option[value=""]');
+  if(empty)empty.textContent=na?"No procede":"Seleccione una respuesta";
+  if(na)el.value="";
+  el.disabled=na;
+ }
+}
 function calculate(){
  updateHandModeUI();
+ updateInterruptionApplicability();
  const eff=shiftBaseMinutes(),pauses=n("tiempoPausas"),meal=n("pausaComer"),nonRep=n("noRepetitivo"),tntr=Math.max(0,eff-pauses-meal-nonRep);
  document.getElementById("turnoEfectivo").textContent=fmt(eff,1);document.getElementById("tntrPausas").textContent=fmt(pauses,1);document.getElementById("tntrComida").textContent=fmt(meal,1);document.getElementById("tntrNoRep").textContent=fmt(nonRep,1);document.getElementById("tiempoNeto").textContent=fmt(tntr,1);document.getElementById("duracionTNTR").textContent=fmt(tntr,1);
  const span=shiftSpanMinutes(),presence=document.getElementById("duracionPresencia"),source=document.getElementById("fuenteDuracionJornada");
@@ -1138,7 +1153,15 @@ function calculate(){
  const cycles=n("ciclosEfectivos"),obs=n("cicloObservado"),cycle=cycles>0?60*tntr/cycles:0,diff=cycle>0&&obs>0?Math.abs(cycle-obs)/cycle*100:null;
  document.getElementById("cicloNeto").textContent=cycle?fmt(cycle,2):"—";document.getElementById("criterioCicloNota")&&(document.getElementById("criterioCicloNota").innerHTML=cycles>0?"<strong>Criterio utilizado:</strong> se utiliza el <strong>ciclo calculado</strong> porque se han introducido ciclos efectivos.":"<strong>Criterio utilizado:</strong> no se han introducido ciclos efectivos, por lo que se utiliza el <strong>ciclo observado</strong>.");document.getElementById("diferenciaCiclo").textContent=diff===null?"—":fmt(diff,2);document.getElementById("minNoJustificados").textContent=diff===null?"—":fmt(Math.abs(cycle-obs)*cycles/60,2);document.getElementById("alertaCiclo").textContent=diff===null?"—":diff>5?"Revisar: > 5 %":"Concordante: ≤ 5 %";
  const actionCycle=studyCycleSeconds(tntr),dxA=n("dxAcciones"),ixA=n("ixAcciones"),dxMin=actionCycle>0?dxA*60/actionCycle:0,ixMin=actionCycle>0?ixA*60/actionCycle:0,dxF=freq(dxMin,form.elements.dxInterrupciones.value==="si"),ixF=freq(ixMin,form.elements.ixInterrupciones.value==="si"),dxF34s=forceInputSeconds("dxFuerza34",actionCycle),dxF57s=forceInputSeconds("dxFuerza57",actionCycle),dxF810s=forceInputSeconds("dxFuerza810",actionCycle),ixF34s=forceInputSeconds("ixFuerza34",actionCycle),ixF57s=forceInputSeconds("ixFuerza57",actionCycle),ixF810s=forceInputSeconds("ixFuerza810",actionCycle),dxF34=actionCycle>0?lookup(force34,dxF34s/actionCycle):0,dxF57=actionCycle>0?lookup(force57,dxF57s/actionCycle):0,dxF810=actionCycle>0?lookup(force810,dxF810s/actionCycle):0,ixF34=actionCycle>0?lookup(force34,ixF34s/actionCycle):0,ixF57=actionCycle>0?lookup(force57,ixF57s/actionCycle):0,ixF810=actionCycle>0?lookup(force810,ixF810s/actionCycle):0,dxForce=forceScore(dxF34s,dxF57s,dxF810s,actionCycle),ixForce=forceScore(ixF34s,ixF57s,ixF810s,actionCycle),dxS=stereo("dx"),ixS=stereo("ix"),a=parseFloat(form.querySelector('[name="compA"]:checked')?.dataset.compA)||0,b=parseFloat(form.querySelector('[name="compB"]:checked')?.dataset.compB)||0,comp=a+b;
- const setOptional=(id,v,d=2)=>{const el=document.getElementById(id);if(el)el.textContent=fmt(v,d)};setOptional("dxAccionesMin",dxMin);setOptional("ixAccionesMin",ixMin);setOptional("dxFrecuencia",dxF);setOptional("ixFrecuencia",ixF);setOptional("dxFuerzaScore",dxForce);setOptional("ixFuerzaScore",ixForce);setOptional("dxStereoScore",dxS);setOptional("ixStereoScore",ixS);setOptional("compA",a);setOptional("compB",b);setOptional("compTotal",comp);setOptional("finalFreqActionsDx",dxMin);setOptional("finalFreqActionsIx",ixMin);setOptional("finalForce34Dx",dxF34);setOptional("finalForce57Dx",dxF57);setOptional("finalForce810Dx",dxF810);setOptional("finalForce34Ix",ixF34);setOptional("finalForce57Ix",ixF57);setOptional("finalForce810Ix",ixF810);setOptional("finalStereoDx",dxS);setOptional("finalStereoIx",ixS);setOptional("finalCompADx",a);setOptional("finalCompAIx",a);setOptional("finalCompBDx",b);setOptional("finalCompBIx",b);
+ const pendingOutputs=new Set();
+ for(const prefix of ["dx","ix"]){
+  if(!studyFieldPresent(prefix+"Acciones")||!(actionCycle>0))pendingOutputs.add(prefix+"AccionesMin");
+  if(pendingOutputs.has(prefix+"AccionesMin")||(!form.elements[prefix+"Interrupciones"].disabled&&!form.elements[prefix+"Interrupciones"].value))pendingOutputs.add(prefix+"Frecuencia");
+  if(!(actionCycle>0)||["34","57","810"].some(k=>!studyFieldPresent(prefix+"Fuerza"+k)))pendingOutputs.add(prefix+"FuerzaScore");
+  if(!["CycleOver15","Cycle815","Cycle8","Half","Almost","Reviewed"].some(k=>form.elements[prefix+"Stereo"+k]?.checked))pendingOutputs.add(prefix+"StereoScore");
+ }
+ for(const k of ["A","B"])if(!form.querySelector('[name="comp'+k+'"]:checked')){pendingOutputs.add("comp"+k);pendingOutputs.add("compTotal")}
+ const setOptional=(id,v,d=2)=>{const el=document.getElementById(id);if(el)el.textContent=pendingOutputs.has(id)?"—":fmt(v,d)};setOptional("dxAccionesMin",dxMin);setOptional("ixAccionesMin",ixMin);setOptional("dxFrecuencia",dxF);setOptional("ixFrecuencia",ixF);setOptional("dxFuerzaScore",dxForce);setOptional("ixFuerzaScore",ixForce);setOptional("dxStereoScore",dxS);setOptional("ixStereoScore",ixS);setOptional("compA",a);setOptional("compB",b);setOptional("compTotal",comp);setOptional("finalFreqActionsDx",dxMin);setOptional("finalFreqActionsIx",ixMin);setOptional("finalForce34Dx",dxF34);setOptional("finalForce57Dx",dxF57);setOptional("finalForce810Dx",dxF810);setOptional("finalForce34Ix",ixF34);setOptional("finalForce57Ix",ixF57);setOptional("finalForce810Ix",ixF810);setOptional("finalStereoDx",dxS);setOptional("finalStereoIx",ixS);setOptional("finalCompADx",a);setOptional("finalCompAIx",a);setOptional("finalCompBDx",b);setOptional("finalCompBIx",b);
  const ps=postureScores(),dxPosture=ps.right.total,ixPosture=ps.left.total;
  document.getElementById("finalPostureDx").textContent=fmt(dxPosture,2);document.getElementById("finalPostureIx").textContent=fmt(ixPosture,2);
  document.getElementById("finalShoulderDx")&&(document.getElementById("finalShoulderDx").textContent=fmt(ps.right.shoulder,2));document.getElementById("finalShoulderIx")&&(document.getElementById("finalShoulderIx").textContent=fmt(ps.left.shoulder,2));
@@ -1750,7 +1773,7 @@ function studyRequiredIssues(){
  for(const prefix of ["dx","ix"]){
    const side=prefix==="dx"?"derecha":"izquierda";
    requireNumber("6",prefix+"Acciones","Acciones técnicas · "+side);
-   if(!["si","no"].includes(field(prefix+"Interrupciones")?.value))add("6","Breves interrupciones · "+side);
+   if(number(prefix+"Acciones")&&n(prefix+"Acciones")>0&&studyCycleSeconds()>0&&n(prefix+"Acciones")*60/studyCycleSeconds()>=37.5&&!["si","no"].includes(field(prefix+"Interrupciones")?.value))add("6","Breves interrupciones · "+side);
    const selected=["CycleOver15","Cycle815","Cycle8","Half","Almost"].some(key=>field(prefix+"Stereo"+key)?.checked);
    if(!selected&&!field(prefix+"StereoReviewed")?.checked)add("6","Estereotipia · "+side);
    for(const [key,label] of [["34","3–4"],["57","5–7"],["810","8–10"]])requireNumber("7",prefix+"Fuerza"+key,"Borg "+label+" · "+side);
