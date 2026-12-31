@@ -336,12 +336,19 @@ function kRequired(kind,side){
 function kNormaliseDataSet(ds){
  if(!ds)return ds;
  ds.task=String(ds.task||"");
+ ds.captureSide=ds.captureSide==="right"||ds.captureSide==="left"?ds.captureSide:"";
  ds.range={mode:"all",start:0,end:ds.data?.duration||0,cycles:1,...(ds.range||{})};
  ds.range.start=Math.max(0,kNum(ds.range.start,0));
  ds.range.end=Math.max(ds.range.start,kNum(ds.range.end,ds.data?.duration||0));
  ds.range.cycles=Math.max(1,Math.floor(kNum(ds.range.cycles,1)));
  ds.mapping=ds.mapping||{};
  return ds;
+}
+function kCaptureSideLabel(ds){return ds?.captureSide==="right"?"Derecho":ds?.captureSide==="left"?"Izquierdo":"Sin indicar"}
+function kCaptureSideIssue(side){
+ if(ensureManualPosture().shoulder[side].source!=="kinovea")return [];
+ const missing=kKinoveaCandidates("shoulder",side).filter(ds=>!ds.captureSide);
+ return missing.length?["Hombro: indique el lado de grabación en Asignación de marcadores ("+missing.map(ds=>ds.fileName||"JSON").join(", ")+")."]:[];
 }
 function kDataSetRange(ds){
  kNormaliseDataSet(ds);
@@ -475,7 +482,7 @@ function kSigned(a,b,c,direction){
  const u={x:a.x-b.x,y:a.y-b.y},v={x:c.x-b.x,y:c.y-b.y};
  const nu=Math.hypot(u.x,u.y),nv=Math.hypot(v.x,v.y);if(!nu||!nv)return NaN;
  const raw=Math.atan2(u.x*v.y-u.y*v.x,u.x*v.x+u.y*v.y)*180/Math.PI;
- return raw*(direction==="right"?1:-1);
+ return direction==="right"?raw:direction==="left"?-raw:NaN;
 }
 function kRotation(elbow,wrist,index){
  if(!elbow||!wrist||!index)return NaN;
@@ -502,9 +509,9 @@ function renderKinoveaSelectedTable(){
  const sets=(kinoveaState.dataSets||[]).map(kNormaliseDataSet);
  const rows=sets.map((ds,di)=>{
   const selected=KPOINTS.map(([key,label])=>({label,marker:ds.mapping?.[key]})).filter(x=>x.marker).map(x=>x.label+": "+x.marker);
-  return '<tr><td>JSON '+(di+1)+'</td><td>'+escK(ds.fileName)+'</td><td>'+escK(ds.task||"—")+'</td><td>'+escK(kDataSetRangeLabel(ds))+'</td><td>'+(selected.length?selected.map(escK).join("<br>"):"Ninguno")+'</td></tr>';
+  return '<tr><td>JSON '+(di+1)+'</td><td>'+escK(ds.fileName)+'</td><td>'+escK(ds.task||"—")+'</td><td>'+escK(kDataSetRangeLabel(ds))+'</td><td>'+escK(kCaptureSideLabel(ds))+'</td><td>'+(selected.length?selected.map(escK).join("<br>"):"Ninguno")+'</td></tr>';
  }).join("");
- t.innerHTML='<div class="result-table-wrap"><table class="compact-table"><thead><tr><th>Archivo</th><th>JSON</th><th>Tarea / fase</th><th>Periodo propio</th><th>Marcadores seleccionados</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="notice"><strong>Trazabilidad:</strong> cada JSON se conserva como una muestra independiente. Los tiempos de vídeos diferentes no se suman entre sí.</div>';
+ t.innerHTML='<div class="result-table-wrap"><table class="compact-table"><thead><tr><th>Archivo</th><th>JSON</th><th>Tarea / fase</th><th>Periodo propio</th><th>Lado de grabación</th><th>Marcadores seleccionados</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="notice"><strong>Trazabilidad:</strong> cada JSON se conserva como una muestra independiente. Los tiempos de vídeos diferentes no se suman entre sí.</div>';
 }
 function renderKinovea(){
  const t=document.getElementById("kinoveaDataTable"),m=document.getElementById("kinoveaMapping");
@@ -526,6 +533,8 @@ function renderKinovea(){
    '<div class="form-grid">'+
 
     '<label>Tarea / fase<input type="text" data-ktask="'+di+'" value="'+escK(ds.task||"")+'" placeholder="Opcional"></label>'+
+    '<fieldset class="manual-posture-box"><legend>Lado desde el que se realiza la grabación</legend><label class="check-row"><input type="radio" name="kCaptureSide_'+di+'" data-kcapture-side="'+di+'" value="right" '+(ds.captureSide==="right"?"checked":"")+'>Derecho</label><label class="check-row"><input type="radio" name="kCaptureSide_'+di+'" data-kcapture-side="'+di+'" value="left" '+(ds.captureSide==="left"?"checked":"")+'>Izquierdo</label>'+(!ds.captureSide?'<div class="notice">Sin indicar. Seleccione el lado para calcular el hombro con Kinovea.</div>':"")+
+    '<details class="help-panel"><summary>Ayuda: lado de grabación</summary><div class="help-content"><p>Seleccione el <strong>lado de la persona desde el que se ha grabado el vídeo</strong>, no el brazo que desea evaluar ni el lado de la pantalla en el que aparece el brazo.</p><p><strong>Derecho:</strong> cámara situada junto al costado derecho de la persona. En una vista lateral normal, sin efecto espejo, la persona mira hacia la derecha de la imagen.</p><p><strong>Izquierdo:</strong> cámara situada junto al costado izquierdo de la persona. En una vista lateral normal, sin efecto espejo, la persona mira hacia la izquierda de la imagen.</p><p>El programa aplica esta orientación a todos los hombros asignados en este JSON para distinguir la flexión (hacia delante) de la extensión (hacia atrás). Los marcadores anatómicos siguen indicando la extremidad evaluada.</p><p>Utilice una grabación lateral, sin invertir la imagen ni modificar el sentido de los ejes de Kinovea, y mantenga la orientación durante el periodo analizado. Si la persona cambia de orientación, utilice muestras independientes; si la vista no permite distinguir los movimientos, evalúe el hombro manualmente.</p></div></details></fieldset>'+
     '<label>Periodo de análisis<select data-krange-mode="'+di+'"><option value="all" '+(ds.range.mode==="all"?"selected":"")+'>Todo el vídeo</option><option value="interval" '+(interval?"selected":"")+'>Desde un tiempo hasta otro</option><option value="cycles" '+(cycles?"selected":"")+'>Número de ciclos visibles</option></select></label>'+
     (interval?'<label>Tiempo inicial (s)<input type="number" min="0" step="0.01" data-krange-start="'+di+'" value="'+range.start+'"></label><label>Tiempo final (s)<input type="number" min="0" step="0.01" data-krange-end="'+di+'" value="'+range.end+'"></label>':"")+
     (cycles?'<label>Número de ciclos visibles<input type="number" min="1" step="1" data-krange-cycles="'+di+'" value="'+range.cycles+'"></label>':"")+
@@ -545,6 +554,13 @@ function renderKinovea(){
      other.value=Object.entries(ds.mapping||{}).find(([,value])=>value===mk)?.[0]||"";
    });
   };
+ });
+ ocraPrepareHelp(m);
+ m.querySelectorAll("[data-kcapture-side]").forEach(el=>el.onchange=()=>{
+  if(!el.checked)return;
+  const ds=kinoveaState.dataSets[Number(el.dataset.kcaptureSide)];
+  ds.captureSide=el.value==="right"||el.value==="left"?el.value:"";
+  dirty=true;renderKinovea();safeCalculate();
  });
  m.querySelectorAll("[data-ktask]").forEach(el=>el.onchange=()=>{kinoveaState.dataSets[Number(el.dataset.ktask)].task=el.value.trim();dirty=true;renderKinoveaSelectedTable();renderKinoveaFileList()});
  m.querySelectorAll("[data-krange-mode]").forEach(el=>el.onchange=()=>{const ds=kinoveaState.dataSets[Number(el.dataset.krangeMode)];ds.range.mode=el.value;dirty=true;renderKinovea();safeCalculate()});
@@ -690,12 +706,13 @@ function refreshManualReference(){
 function kDataSetExposure(ds,kind,side){
  const r=kDataSetRange(ds),frames=ds?.data?.frames||[];let total=0,base=null,maxPositive=0,minNegative=0,maxAbs=0;
  if(r.duration<=0)return {ds,seconds:0,pct:0,duration:0,angle:0};
+ if(kind==="shoulder"&&!ds.captureSide)return {ds,seconds:NaN,pct:NaN,duration:r.duration,angle:NaN,pendingCaptureSide:true};
  for(let i=0;i<frames.length-1;i++){
   const x=frames[i],y=frames[i+1],dt=Math.max(0,Math.min(y.time,r.end)-Math.max(x.time,r.start));if(dt<=0)continue;
   let va,vb;
   if(kind==="shoulder"){
-   va=kSigned(kDataSetPoint(ds,x,side+"_hip"),kDataSetPoint(ds,x,side+"_shoulder"),kDataSetPoint(ds,x,side+"_elbow"),side==="right"?"right":"left");
-   vb=kSigned(kDataSetPoint(ds,y,side+"_hip"),kDataSetPoint(ds,y,side+"_shoulder"),kDataSetPoint(ds,y,side+"_elbow"),side==="right"?"right":"left");
+   va=kSigned(kDataSetPoint(ds,x,side+"_hip"),kDataSetPoint(ds,x,side+"_shoulder"),kDataSetPoint(ds,x,side+"_elbow"),ds.captureSide);
+   vb=kSigned(kDataSetPoint(ds,y,side+"_hip"),kDataSetPoint(ds,y,side+"_shoulder"),kDataSetPoint(ds,y,side+"_elbow"),ds.captureSide);
   }else if(kind==="elbow"){
    va=kAngle(kDataSetPoint(ds,x,side+"_shoulder"),kDataSetPoint(ds,x,side+"_elbow"),kDataSetPoint(ds,x,side+"_wrist"));
    vb=kAngle(kDataSetPoint(ds,y,side+"_shoulder"),kDataSetPoint(ds,y,side+"_elbow"),kDataSetPoint(ds,y,side+"_wrist"));
@@ -731,6 +748,8 @@ function kForcedExposure(kind,side){
   return {ds:null,seconds,pct:manualExposurePct(p.flex,duration,postureModeForKind(kind)),duration,angle:p.flex>0?(kind==="shoulder"?80:kind==="elbow"?60:45):0};
  }
  const samples=kKinoveaCandidates(kind,side).map(ds=>kDataSetExposure(ds,kind,side));
+ const pending=samples.find(sample=>sample.pendingCaptureSide);
+ if(pending)return pending;
  return samples.sort((x,y)=>y.pct-x.pct)[0]||{ds:null,seconds:0,pct:0,duration:0,angle:0};
 }
 function kForcedSeconds(kind,side){return kForcedExposure(kind,side).seconds}
@@ -758,6 +777,10 @@ function kAnalysisRows(kind){
   const table=kind==="shoulder"?postureShoulderTable:kind==="elbow"?postureElbowTable:postureWristTable;
   const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":"Flexión/extensión proyectada >45° (vista lateral)";
   const origin="KINOVEA · "+exposure.ds.fileName;
+  if(exposure.pendingCaptureSide){
+   rows.push('<tr><td>'+(side==="right"?"Derecha":"Izquierda")+'</td><td>'+escK(origin)+'</td><td>Indique el lado de grabación en Asignación de marcadores.</td><td>—</td><td>—</td><td>—</td></tr>');
+   return;
+  }
   rows.push('<tr><td>'+(side==="right"?"Derecha":"Izquierda")+'</td><td>'+escK(origin)+'</td><td>'+criterion+'</td><td>'+postureTimeLabel(exposure.seconds)+'</td><td>'+fmt(exposure.pct,2)+' %</td><td>'+fmt(postureScore(table,exposure.pct),2)+'</td></tr>');
  });
  return '<div class="notice"><strong>Criterio:</strong> cada vídeo se calcula de forma independiente. Si existen varias muestras Kinovea válidas para la misma articulación y lado, se utiliza el porcentaje de exposición más desfavorable; los tiempos de vídeos distintos no se suman.</div><div class="result-table-wrap"><table class="compact-table"><thead><tr><th>Extremidad</th><th>Origen</th><th>Criterio de postura forzada</th><th>Tiempo</th><th>% tiempo</th><th>Puntuación</th></tr></thead><tbody>'+(rows.length?rows.join(""):'<tr><td colspan="6">No hay datos de postura todavía.</td></tr>')+'</tbody></table></div>';
@@ -975,7 +998,7 @@ async function loadKinoveaJson(file){
  kinoveaState.dataSets=kinoveaState.dataSets||[];
  const hash=await sha256Hex(txt);
  if(kinoveaState.dataSets.some(x=>x.sha256===hash))return;
- const ds={id:"kinovea_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),fileName:file.name,importedAt:new Date().toISOString(),producer:data.producer,kinoveaVersion:(data.producer||"").match(/Kinovea[.\s_-]*([0-9.]+)/i)?.[1]||null,sha256:hash,rawJson:raw,data,mapping:{},task:"",range:{mode:"all",start:0,end:data.duration,cycles:1}};
+ const ds={id:"kinovea_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),fileName:file.name,importedAt:new Date().toISOString(),producer:data.producer,kinoveaVersion:(data.producer||"").match(/Kinovea[.\s_-]*([0-9.]+)/i)?.[1]||null,sha256:hash,rawJson:raw,data,mapping:{},task:"",captureSide:"",range:{mode:"all",start:0,end:data.duration,cycles:1}};
  kinoveaState.dataSets.push(ds);
  kinoveaState.data=kinoveaState.data||data;
  kinoveaState.jsonFiles=kinoveaState.dataSets.map(x=>x.fileName);
@@ -1009,9 +1032,9 @@ function calculate(){
  document.getElementById("finalElbowDx")&&(document.getElementById("finalElbowDx").textContent=fmt(ps.right.elbow,2));document.getElementById("finalElbowIx")&&(document.getElementById("finalElbowIx").textContent=fmt(ps.left.elbow,2));
  document.getElementById("finalWristDx")&&(document.getElementById("finalWristDx").textContent=fmt(ps.right.wrist,2));document.getElementById("finalWristIx")&&(document.getElementById("finalWristIx").textContent=fmt(ps.left.wrist,2));
  document.getElementById("finalHandDx")&&(document.getElementById("finalHandDx").textContent=fmt(ps.right.hand,2));document.getElementById("finalHandIx")&&(document.getElementById("finalHandIx").textContent=fmt(ps.left.hand,2));document.getElementById("finalHandGripDx")&&(document.getElementById("finalHandGripDx").textContent=fmt(ps.right.handGrip,2));document.getElementById("finalHandGripIx")&&(document.getElementById("finalHandGripIx").textContent=fmt(ps.left.handGrip,2));document.getElementById("finalHandFingerDx")&&(document.getElementById("finalHandFingerDx").textContent=fmt(ps.right.handFinger,2));document.getElementById("finalHandFingerIx")&&(document.getElementById("finalHandFingerIx").textContent=fmt(ps.left.handFinger,2));
- const dxIssues=manualExposureIssue("right"),ixIssues=manualExposureIssue("left");
+ const dxIssues=[...manualExposureIssue("right"),...kCaptureSideIssue("right")],ixIssues=[...manualExposureIssue("left"),...kCaptureSideIssue("left")];
  const validation=document.getElementById("manualExposureValidation");
- if(validation){validation.hidden=!dxIssues.length&&!ixIssues.length;validation.textContent=[...dxIssues.map(msg=>"Derecha · "+msg),...ixIssues.map(msg=>"Izquierda · "+msg)].join(" ");if(!validation.hidden)validation.textContent+=" Revise los datos manuales para obtener el índice final.";}
+ if(validation){validation.hidden=!dxIssues.length&&!ixIssues.length;validation.textContent=[...dxIssues.map(msg=>"Derecha · "+msg),...ixIssues.map(msg=>"Izquierda · "+msg)].join(" ");if(!validation.hidden)validation.textContent+=" Revise los datos indicados para obtener el índice final.";}
  const dxBase=dxF+dxForce+dxPosture+comp,ixBase=ixF+ixForce+ixPosture+comp,dxFinal=dxIssues.length?NaN:dxBase*(rm??1)*md,ixFinal=ixIssues.length?NaN:ixBase*(rm??1)*md;
  const set=(id,v,d=2)=>document.getElementById(id).textContent=Number.isFinite(v)?fmt(v,d):"—";
  set("finalFreqDx",dxF);set("finalForceDx",dxForce);set("finalCompDx",comp);set("finalBaseDx",dxBase);set("finalRecDx",rm??1,3);set("finalDurDx",md,3);set("resultadoFinalDx",dxFinal);setRiskBlock("resultadoFinalDx",dxFinal);setClassificationOutput("clasificacionDx",dxFinal);
@@ -1186,8 +1209,8 @@ function simSetInitialFromStudy(){
 function simRefreshFromStudyIfUnmodified(){
  if(!simulationState?.initialised)return;
  if(simStateHasChanges(simulationState.baseline,simReadState())||simRecoveryHasChanges(simulationState.recoveryBaseline,simRecoveryState))return;
- if(manualExposureIssue("right").length||manualExposureIssue("left").length){
-   const el=document.getElementById("simStatus");if(el)el.textContent="Revise el tiempo de referencia y los datos manuales en la evaluación antes de iniciar la simulación.";
+ if(manualExposureIssue("right").length||manualExposureIssue("left").length||kCaptureSideIssue("right").length||kCaptureSideIssue("left").length){
+   const el=document.getElementById("simStatus");if(el)el.textContent="Revise el tiempo de referencia y los datos pendientes en la evaluación antes de iniciar la simulación.";
    return;
  }
  simSetInitialFromStudy();
