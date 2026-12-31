@@ -95,7 +95,7 @@
       <p><strong>Duración mínima de una pausa válida: 8 minutos</strong></p>
       <p>Para el cálculo de la recuperación, una pausa solo se considera válida cuando tiene una duración mínima de 8 minutos. Este valor es fijo y no puede modificarse.</p>
     </div>
-    <div class="notice">Se pueden introducir tantas pausas como sean necesarias. Marque como habitual únicamente las interrupciones que se realizan la mayoría de los días. Las ocasionales no participan en el cálculo.</div>
+    <div class="notice">Solo se calculan las pausas habituales (la mayoría de los días).</div>
   </div>
 
   <div class="calculation-box">
@@ -246,7 +246,7 @@
         </select>
       </label>
     </div>
-    <div class="notice" style="display:block !important;">Seleccione una sola unidad de entrada. El programa utilizará exclusivamente el valor introducido para realizar el cálculo de la puntuación de fuerza.</div>
+    
   </div>
   <div class="side-grid paired-side-grid">
     <fieldset><legend>Derecha (DX)</legend>
@@ -298,10 +298,10 @@
         </select>
       </label>
     </div>
-    <div class="notice">Si selecciona <strong>Manual</strong>, todas las posturas se introducirán manualmente. Si selecciona <strong>Kinovea</strong>, el programa utilizará Kinovea cuando disponga de los marcadores necesarios y permitirá pasar a MANUAL de forma independiente para cualquier lado o postura.</div>
+    <div class="notice">Kinovea permite cambiar a entrada manual por articulación y lado.</div>
   </div>
   <div class="form-grid">
-    <label>JSON de Kinovea (hasta 12 archivos)<small>Seleccione un JSON. Para cargar otro, pulse «Añadir otro JSON». Cada archivo puede estar en una carpeta o ubicación diferente.</small><div id="kinoveaFileInputs" class="form-grid"></div><button type="button" class="toolbar-btn" id="addKinoveaJsonBtn">Añadir otro JSON</button><div id="kinoveaFileList" class="notice">No hay JSON seleccionados.</div></label>
+    <label>JSON de Kinovea (hasta 12 archivos)<div id="kinoveaFileInputs" class="form-grid"></div><button type="button" class="toolbar-btn" id="addKinoveaJsonBtn">Añadir otro JSON</button><div id="kinoveaFileList" class="notice">No hay JSON seleccionados.</div></label>
   </div>
   <div class="calculation-box">
     <strong>Periodo de análisis</strong>
@@ -350,7 +350,7 @@
         </select>
       </label>
     </div>
-    <div class="notice">Seleccione una sola unidad de entrada. Los segundos se refieren al ciclo o periodo de observación.</div>
+    <div class="notice">Los segundos se refieren al ciclo o periodo de observación.</div>
     <div data-ocra-manual-help></div>
   </div>
   <div class="side-grid paired-side-grid hand-study-grid">
@@ -503,7 +503,7 @@
       <div class="main-result"><span>Probabilidad estimada de TME</span><output id="tmeProbabilityIx">—</output></div>
     </div></section>
   </div>
-  <p class="source-note">Estimación del Excel CENEA, no probabilidad individual de lesión. Los valores superiores al 100 % quedan fuera de la interpretación probabilística.</p>
+  <details class="help-panel"><summary>Interpretación de la estimación de TME</summary><div class="help-content">No representa una probabilidad individual de lesión. Los valores superiores al 100 % no admiten interpretación probabilística.</div></details>
   <div class="simulation-actions"><button type="button" class="toolbar-btn" id="resultsWordTablesBtn">Abrir tablas para Word</button></div>
 </section>
 
@@ -530,7 +530,7 @@
       <label>Factor de recuperación<output id="simRecoveryFactor" class="simulation-inline-output">—</output></label>
       <label>Factor de duración<output id="simDurationFactor" class="simulation-inline-output">—</output></label>
     </div>
-    <div class="notice">Los cambios son temporales. «Restablecer datos iniciales» devuelve la simulación al estado con el que se abrió esta pantalla.</div>
+    
   </div>
 
   <div class="calculation-box"><strong>Frecuencia</strong><div class="side-grid paired-side-grid">
@@ -593,7 +593,7 @@
   <div class="calculation-box selected-box"><strong>Resultado de la simulación</strong><div class="side-grid paired-side-grid">
     <fieldset><legend>Derecha (DX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultDx">—</output></div><div><span>Clasificación</span><output id="simClassificationDx">—</output></div><div><span>Probabilidad estimada de TME</span><output id="simTmeProbabilityDx">—</output></div></div></fieldset>
     <fieldset><legend>Izquierda (IX)</legend><div class="result-grid one-column"><div><span>Índice OCRA</span><output id="simResultIx">—</output></div><div><span>Clasificación</span><output id="simClassificationIx">—</output></div><div><span>Probabilidad estimada de TME</span><output id="simTmeProbabilityIx">—</output></div></div></fieldset>
-  </div><p class="source-note">Estimación del Excel CENEA, no probabilidad individual de lesión. Los valores superiores al 100 % quedan fuera de la interpretación probabilística.</p><div id="simExposureValidation" class="notice" role="alert" hidden></div><div id="simStatus" class="notice"></div></div>
+  </div><details class="help-panel"><summary>Interpretación de la estimación de TME</summary><div class="help-content">No representa una probabilidad individual de lesión. Los valores superiores al 100 % no admiten interpretación probabilística.</div></details><div id="simExposureValidation" class="notice" role="alert" hidden></div><div id="simStatus" class="notice"></div></div>
 </section>
 
 <section class="screen" data-screen="18" id="ocraReportTablesScreen">
