@@ -1648,6 +1648,38 @@ function initSimulation(){
  simCalculate();
 }
 
+// Reglas de cumplimentación del estudio; independientes de las fórmulas OCRA.
+function studyRequiredIssues(){
+ const issues=[];
+ const field=name=>form.elements[name];
+ const present=name=>String(field(name)?.value??"").trim()!=="";
+ const number=(name,min=0)=>present(name)&&Number.isFinite(Number(field(name).value))&&Number(field(name).value)>=min;
+ const add=(screen,label)=>issues.push({screen,label});
+ const requireNumber=(screen,name,label,min=0)=>{if(!number(name,min))add(screen,label)};
+ const start=present("horaInicio"),end=present("horaFin");
+ if(start||end){if(!start||!end||shiftSpanMinutes()<=0)add("1","Horario de inicio y fin válido")}
+ else if(!(number("turnoEfectivoManual",1)||number("turnoOficial",1)))add("1","Duración del turno");
+ requireNumber("1","noRepetitivo","Tiempo de trabajo no repetitivo");
+ if(!field("recoveryReviewed")?.checked)add("1","Confirmar revisión de recuperación y pausas");
+ for(const [i,p] of (recoveryState.pauses||[]).entries()){
+   if(!p.start||!p.end||p.start===p.end)add("1","Horario de pausa "+(i+1));
+ }
+ if(!(number("ciclosEfectivos",1)||number("cicloObservado",0.000001)))add("3","Ciclos efectivos o tiempo de ciclo observado");
+ for(const prefix of ["dx","ix"]){
+   const side=prefix==="dx"?"derecha":"izquierda";
+   requireNumber("6",prefix+"Acciones","Acciones técnicas · "+side);
+   if(!["si","no"].includes(field(prefix+"Interrupciones")?.value))add("6","Breves interrupciones · "+side);
+   const selected=["CycleOver15","Cycle815","Cycle8","Half","Almost"].some(key=>field(prefix+"Stereo"+key)?.checked);
+   if(!selected&&!field(prefix+"StereoReviewed")?.checked)add("6","Estereotipia · "+side);
+   for(const [key,label] of [["34","3–4"],["57","5–7"],["810","8–10"]])requireNumber("7",prefix+"Fuerza"+key,"Borg "+label+" · "+side);
+   const grip=field(prefix+"ManoAgarre")?.value;
+   if(!grip)add("12","Tipo de agarre · "+side);
+   if(grip&&grip!=="none")requireNumber("12",prefix+"ManoTiempo","Tiempo de agarre · "+side);
+   requireNumber("12",prefix+"ManoDedoTiempo","Tiempo de uso de un dedo · "+side);
+ }
+ for(const key of ["A","B"])if(!form.querySelector('[name="comp'+key+'"]:checked'))add("14","Factores complementarios "+key);
+ return issues;
+}
 function initCore(){
 ["dx","ix"].forEach(prefix=>{
  const none=form.elements[prefix+"StereoReviewed"];
