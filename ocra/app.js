@@ -26,6 +26,9 @@ function initNavigation(){
 
  function show(index){
    current=Number.isFinite(index)?index:0;
+   if(screens[Math.max(0,Math.min(screens.length-1,current))]?.dataset.screen==="16"){
+    try{simRefreshFromStudyIfUnmodified()}catch(error){console.error("OCRA simulation refresh:",error);}
+   }
    renderNavigation();
  }
 
@@ -77,7 +80,7 @@ const values=()=>{const o={savedAt:new Date().toISOString(),values:{},kinovea:{.
 });if(typeof simulationState!=="undefined"&&simulationState.initialised){
  const baseline=simulationState.baseline||{},current=simulationState.current||simReadState();
  const changed=simStateHasChanges(baseline,current)||simRecoveryHasChanges(simulationState.recoveryBaseline,simRecoveryState);
- if(changed)o.simulation={version:2,baseline:simClone(baseline),current:simClone(current),recoveryBaseline:simClone(simulationState.recoveryBaseline||{}),recovery:simClone(simRecoveryState)};
+ if(changed)o.simulation={version:2,timeReference:"cycle",baseline:simClone(baseline),current:simClone(current),recoveryBaseline:simClone(simulationState.recoveryBaseline||{}),recovery:simClone(simRecoveryState)};
 }return o};
 function apply(o){if(!o||!o.values)throw Error("Formato no válido");fields.forEach(f=>{if(!(f.name in o.values))return;if(f.type==="checkbox")f.checked=!!o.values[f.name];else if(f.type==="radio")f.checked=String(o.values[f.name]??"")===String(f.value);else f.value=o.values[f.name]??""});
 ["compA","compB"].forEach(name=>{
@@ -631,7 +634,59 @@ const postureWristTable=[[0,0],[5,0],[10,.5],[15,1],[20,1.5],[25,2],[36,2.5],[41
 const postureElbowTable=[[0,0],[5,0],[10,.5],[15,1],[20,1.5],[25,2],[36,2.5],[41,2.8],[46,3.5],[50,3.5],[51,3.5],[56,4],[61,4.5],[66,5],[71,5.5],[76,6.3],[81,7.5],[86,7.9],[91,8],[100,8]];
 const postureShoulderTable=[[0,0],[2.5,.5],[5,1],[7.5,1.5],[10,2],[12,2.5],[14,3],[16,3.5],[18,4],[20,4.5],[22,5],[24,5.5],[25,6],[28,6.5],[31,7],[34,7.5],[37,8],[40,9],[43,10],[46,11],[50,12],[54,13],[58,14],[62,15],[66,16],[70,17],[74,18],[78,19],[82,20],[86,21],[90,22],[94,23],[100,24]];
 function postureScore(table,pct){return lookup(table,Math.max(0,Math.min(100,pct)))}
-function kManualDuration(){const p=ensureManualPosture(),r=kRange();if(postureStudyMode()==="manual"||!r){const base=shiftBaseMinutes(),pauses=n("tiempoPausas"),meal=n("pausaComer"),nonRep=n("noRepetitivo"),net=Math.max(0,base-pauses-meal-nonRep);return net>0?net*60:p.duration}return r.duration}
+// El periodo manual coincide con el utilizado para frecuencia y fuerza (CENEA: R44).
+function studyNetMinutes(){return Math.max(0,shiftBaseMinutes()-n("tiempoPausas")-n("pausaComer")-n("noRepetitivo"))}
+function studyCycleSeconds(tntr=studyNetMinutes()){
+ const cycles=n("ciclosEfectivos"),observed=n("cicloObservado");
+ return cycles>0?Math.max(0,60*tntr/cycles):Math.max(0,observed);
+}
+function kManualDuration(){return studyCycleSeconds()}
+function manualExposurePct(value,duration,mode){
+ const v=Math.max(0,kNum(value,0));
+ return mode==="porcentaje"?v:duration>0?100*v/duration:v>0?NaN:0;
+}
+function manualReferenceText(){
+ const duration=kManualDuration();
+ return duration>0?"Tiempo de referencia: "+fmt(duration,2)+" s · "+(n("ciclosEfectivos")>0?"ciclo calculado":"ciclo o periodo observado")+".":"Tiempo de referencia sin definir. Indique el ciclo o periodo observado en la pantalla Ciclos para introducir segundos.";
+}
+function manualReferenceHelp(){
+ return '<details class="help-panel"><summary>Ayuda: tiempo de referencia para la entrada manual</summary><div class="help-content"><p>Introduzca los segundos acumulados de exposición dentro del <strong>ciclo o periodo de observación</strong>, no los segundos de toda la jornada. Se utiliza el ciclo calculado si se han indicado ciclos efectivos; en caso contrario, el tiempo de ciclo observado de la pantalla Ciclos.</p><p><strong>Cálculo:</strong> porcentaje de exposición = segundos en la postura o agarre / segundos del periodo de referencia × 100.</p><p><strong>Ejemplo:</strong> 30 segundos de postura forzada en una observación de 60 segundos equivalen al 50 %. Puede introducir 30 segundos o seleccionar porcentaje e introducir 50.</p><p>El periodo manual es independiente de los vídeos Kinovea, que conservan sus propios periodos de análisis. El tiempo neto de trabajo repetitivo se utiliza para ponderar el índice por duración; en la simulación se utiliza igualmente el ciclo o periodo simulado.</p><p>Si carga un estudio anterior en el que introdujo segundos de toda la jornada, revise esos tiempos o conviértalos a porcentajes antes de utilizar el resultado.</p></div></details>';
+}
+function manualReferenceMarkup(){
+ return '<div class="ocra-manual-reference"><div data-ocra-manual-reference aria-live="polite">'+escK(manualReferenceText())+'</div>'+manualReferenceHelp()+'</div>';
+}
+function manualExposureIssue(side){
+ const p=ensureManualPosture(),duration=kManualDuration(),prefix=side==="right"?"dx":"ix",issues=[];
+ const check=(value,mode,label)=>{
+   const v=Math.max(0,kNum(value,0));
+   if(mode!=="porcentaje"&&v>0&&duration<=0)issues.push(label+": falta un tiempo de referencia válido.");
+   else if(v>(mode==="porcentaje"?100:duration)+1e-8)issues.push(label+": supera el tiempo de referencia o el 100 %.");
+ };
+ ["shoulder","elbow","wrist"].forEach(kind=>{
+   if(p[kind][side].source==="manual")check(p[kind][side].flex,p.modes[kind],{shoulder:"Hombro",elbow:"Codo",wrist:"Muñeca"}[kind]);
+ });
+ const handMode=document.getElementById("manoModo")?.value||"segundos";
+ const total=["ManoTiempo","ManoDedoTiempo"].reduce((sum,key)=>sum+Math.max(0,n(prefix+key)),0);
+ check(total,handMode,"Mano-dedo (suma de tiempos)");
+ return issues;
+}
+let lastManualReference=NaN;
+function refreshManualReference(){
+ const duration=kManualDuration(),changed=duration!==lastManualReference;
+ lastManualReference=duration;
+ document.querySelectorAll("[data-ocra-manual-reference]").forEach(el=>el.textContent=manualReferenceText());
+ if(changed){
+   updatePostureModeUI();
+   ["shoulder","elbow","wrist"].forEach(kind=>{
+    const host=document.getElementById(kind+"Result");
+    if(host)host.innerHTML=kAnalysisRows(kind);
+    ["right","left"].forEach(side=>{
+     const el=document.getElementById("postureSideScore_"+kind+"_"+side);
+     if(el)el.textContent=fmt(kPostureSideScore(kind,side),2);
+    });
+   });
+ }
+}
 function kDataSetExposure(ds,kind,side){
  const r=kDataSetRange(ds),frames=ds?.data?.frames||[];let total=0,base=null,maxPositive=0,minNegative=0,maxAbs=0;
  if(r.duration<=0)return {ds,seconds:0,pct:0,duration:0,angle:0};
@@ -673,7 +728,7 @@ function kForcedExposure(kind,side){
  const p=ensureManualPosture()[kind][side];
  if(p.source==="manual"){
   const duration=kManualDuration(),seconds=postureInputSeconds(p.flex,duration,kind);
-  return {ds:null,seconds,pct:duration>0?100*seconds/duration:0,duration,angle:p.flex>0?(kind==="shoulder"?80:kind==="elbow"?60:45):0};
+  return {ds:null,seconds,pct:manualExposurePct(p.flex,duration,postureModeForKind(kind)),duration,angle:p.flex>0?(kind==="shoulder"?80:kind==="elbow"?60:45):0};
  }
  const samples=kKinoveaCandidates(kind,side).map(ds=>kDataSetExposure(ds,kind,side));
  return samples.sort((x,y)=>y.pct-x.pct)[0]||{ds:null,seconds:0,pct:0,duration:0,angle:0};
@@ -689,10 +744,10 @@ function postureTimeLabel(seconds){
  return minutes>0?hours+" h "+minutes+" min":hours+" h";
 }
 function kManualRows(kind,side){
- const p=ensureManualPosture()[kind][side],duration=kManualDuration(),seconds=postureInputSeconds(p.flex,duration,kind),pct=duration>0?seconds/duration*100:0,label=side==="right"?"Derecha":"Izquierda";
+ const {seconds,pct,duration}=kForcedExposure(kind,side),label=side==="right"?"Derecha":"Izquierda";
  const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°";
  const table=kind==="shoulder"?postureShoulderTable:kind==="elbow"?postureElbowTable:postureWristTable;
- return '<tr><td>'+label+'</td><td>MANUAL</td><td>'+criterion+'</td><td>'+postureTimeLabel(seconds)+'</td><td>'+fmt(pct,2)+' %</td><td>'+fmt(postureScore(table,pct),2)+'</td></tr>';
+ return '<tr><td>'+label+'</td><td>MANUAL</td><td>'+criterion+'</td><td>'+(duration>0||postureModeForKind(kind)==="segundos"?postureTimeLabel(seconds):"—")+'</td><td>'+fmt(pct,2)+' %</td><td>'+fmt(Number.isFinite(pct)&&pct<=100+1e-8?postureScore(table,pct):NaN,2)+'</td></tr>';
 }
 function kAnalysisRows(kind){
  const rows=[];
@@ -730,7 +785,7 @@ function updatePostureModeUI(){
    box.querySelectorAll(".postura-unidad").forEach(el=>el.textContent=unidad);
    box.querySelectorAll("[data-manual-posture]").forEach(el=>{
      el.step="0.1";
-     el.max=mode==="porcentaje"?"100":"";
+     el.max=mode==="porcentaje"?"100":kManualDuration()>0?String(kManualDuration()):"";
      el.placeholder=mode==="porcentaje"?"%":"s";
      el.title=unidad;
    });
@@ -739,14 +794,14 @@ function updatePostureModeUI(){
 function kPostureSideScore(kind,side){
  const exposure=kForcedExposure(kind,side);
  const table=kind==="shoulder"?postureShoulderTable:kind==="elbow"?postureElbowTable:postureWristTable;
- return postureScore(table,exposure.pct);
+ return Number.isFinite(exposure.pct)&&exposure.pct<=100+1e-8?postureScore(table,exposure.pct):NaN;
 }
 function kManualControls(kind,side,threshold){
  const p=ensureManualPosture()[kind][side],label=side==="right"?"Derecha":"Izquierda",availability=kKinoveaAvailability(kind,side),canK=availability.state==="ready",mode=postureModeForKind(kind),unidad=mode==="porcentaje"?"% del tiempo":"segundos";
  const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?"Flexo-extensión >60° o prono-supinación >60°":(p.source==="kinovea"?"Flexión/extensión proyectada >45° (vista lateral)":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°");
  const scoreLabel=kind==="shoulder"?"Puntuación hombro":kind==="elbow"?"Puntuación codo":"Puntuación muñeca";
  const scoreId="postureSideScore_"+kind+"_"+side;
- return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · no evaluable (ver aviso)":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+fmt(p.flex,2).replace(",",".")+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+fmt(kPostureSideScore(kind,side),2)+'</output></div></div></fieldset>';
+ return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · no evaluable (ver aviso)":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':(kManualDuration()>0?'max="'+kManualDuration()+'" ':'')+'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+fmt(p.flex,2).replace(",",".")+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+fmt(kPostureSideScore(kind,side),2)+'</output></div></div></fieldset>';
 }
 function initPostureInputMode(){
  const el=document.getElementById("postureModo");if(!el)return;
@@ -771,10 +826,11 @@ function kPanel(kind,title,defaultThreshold){
    :missing
     ?'<div class="notice"><strong>JSON de Kinovea cargado.</strong> '+escK(missing)+' Los lados no evaluables con Kinovea se pueden estudiar MANUALMENTE.</div>'
     :'<div class="notice"><strong>Kinovea disponible.</strong> Los datos se utilizan por defecto cuando están disponibles. Puede cambiar cualquier lado a MANUAL si los datos no son adecuados para el análisis.</div>';
- const manualDuration="";
+ const manualDuration=manualReferenceMarkup();
  const modeId="postureModo"+kind.charAt(0).toUpperCase()+kind.slice(1);
  const modeSelector='<div class="form-grid"><label>Unidad para el tiempo manual<select id="'+modeId+'" name="'+modeId+'"><option value="segundos" '+(savedMode==="segundos"?"selected":"")+' >Segundos</option><option value="porcentaje" '+(savedMode==="porcentaje"?"selected":"")+' >% del tiempo</option></select></label></div>';
  box.innerHTML='<strong>Datos de postura</strong>'+warning+modeSelector+manualDuration+'<div class="side-grid paired-side-grid posture-paired-grid">'+kManualControls(kind,"right",defaultThreshold)+kManualControls(kind,"left",defaultThreshold)+'</div><div id="'+kind+'Result" class="result-holder">'+kAnalysisRows(kind)+'</div>'+kPostureHelp(kind);
+ ocraPrepareHelp(box);
  const modeEl=document.getElementById(modeId);if(modeEl)modeEl.onchange=()=>{
    const mode=modeEl.value==="porcentaje"?"porcentaje":"segundos";
    ensureManualPosture().modes[kind]=mode;
@@ -815,24 +871,26 @@ function handInputSeconds(name,duration){
  const mode=document.getElementById("manoModo")?.value||"segundos";
  return mode==="porcentaje"?duration*value/100:value;
 }
+function handInputPct(name,duration){
+ const value=Math.max(0,n(name));
+ return manualExposurePct(value,duration,document.getElementById("manoModo")?.value||"segundos");
+}
 function updateHandModeUI(){
  const mode=document.getElementById("manoModo")?.value||"segundos";
  const unidad=mode==="porcentaje"?"% del tiempo":"segundos";
  document.querySelectorAll(".mano-unidad").forEach(el=>el.textContent=unidad);
  document.querySelectorAll('input[name="dxManoTiempo"],input[name="ixManoTiempo"],input[name="dxManoDedoTiempo"],input[name="ixManoDedoTiempo"]').forEach(el=>{
-   el.step="0.1";el.max=mode==="porcentaje"?"100":"";el.placeholder=mode==="porcentaje"?"%":"s";el.title=unidad;
+   el.step="0.1";el.max=mode==="porcentaje"?"100":kManualDuration()>0?String(kManualDuration()):"";el.placeholder=mode==="porcentaje"?"%":"s";el.title=unidad;
  });
 }
 function validateHandExposure(prefix,changedName){
  const mode=document.getElementById("manoModo")?.value||"segundos",duration=kManualDuration();
  const finger=document.querySelector('[name="'+prefix+'ManoDedoTiempo"]'),grip=document.querySelector('[name="'+prefix+'ManoTiempo"]'),warning=document.getElementById(prefix+"ManoAviso");
- if(!finger||!grip)return;
- const limit=mode==="porcentaje"?100:Math.max(0,duration);
- const changed=changedName===prefix+"ManoDedoTiempo"?finger:grip,other=changed===finger?grip:finger;
- const otherValue=Math.max(0,kNum(other.value,0)),current=Math.max(0,kNum(changed.value,0)),maxAllowed=Math.max(0,limit-otherValue);
- const exceeded=current>maxAllowed+1e-9;
- if(exceeded)changed.value=String(Number(maxAllowed.toFixed(2)));
- if(warning)warning.hidden=!exceeded;
+ if(!finger||!grip||!warning)return;
+ const sum=Math.max(0,kNum(finger.value,0))+Math.max(0,kNum(grip.value,0)),limit=mode==="porcentaje"?100:duration;
+ const missing=mode!=="porcentaje"&&duration<=0&&sum>0,exceeded=sum>limit+1e-9;
+ warning.hidden=!(missing||exceeded);
+ warning.textContent=missing?"Indique un ciclo o periodo observado válido en la pantalla Ciclos.":"La suma del tiempo de uso de un solo dedo y del agarre no puede superar el tiempo de referencia (100 %).";
 }
 function initHandInputMode(){
  const el=document.getElementById("manoModo");if(!el)return;
@@ -848,7 +906,8 @@ function initHandInputMode(){
 }
 function renderHandPosture(){
  ["dx","ix"].forEach(prefix=>{
-  const grip=document.querySelector('[name="'+prefix+'ManoAgarre"]'),pct=document.getElementById(prefix+"ManoPct"),score=document.getElementById(prefix+"ManoScore"),gripScoreEl=document.getElementById(prefix+"ManoAgarreScore"),fingerPctEl=document.getElementById(prefix+"ManoDedoPct"),fingerScoreEl=document.getElementById(prefix+"ManoDedoScore"),duration=kManualDuration(),seconds=handInputSeconds(prefix+"ManoTiempo",duration),p=duration>0?seconds/duration*100:0,fingerSeconds=handInputSeconds(prefix+"ManoDedoTiempo",duration),fingerPct=duration>0?fingerSeconds/duration*100:0,fingerScore=postureScore(postureFingerTable,fingerPct),gripScore=(grip?.value==="none"||grip?.value==="grip")?0:postureScore(postureHandTable,p);
+  const grip=document.querySelector('[name="'+prefix+'ManoAgarre"]'),pct=document.getElementById(prefix+"ManoPct"),score=document.getElementById(prefix+"ManoScore"),gripScoreEl=document.getElementById(prefix+"ManoAgarreScore"),fingerPctEl=document.getElementById(prefix+"ManoDedoPct"),fingerScoreEl=document.getElementById(prefix+"ManoDedoScore"),duration=kManualDuration(),p=handInputPct(prefix+"ManoTiempo",duration),fingerPct=handInputPct(prefix+"ManoDedoTiempo",duration),valid=Number.isFinite(p)&&Number.isFinite(fingerPct)&&p+fingerPct<=100+1e-8,fingerScore=valid?postureScore(postureFingerTable,fingerPct):NaN,gripScore=valid?((grip?.value==="none"||grip?.value==="grip")?0:postureScore(postureHandTable,p)):NaN;
+   validateHandExposure(prefix,prefix+"ManoTiempo");
   if(pct)pct.textContent=fmt(p,2)+" %";
   if(fingerPctEl)fingerPctEl.textContent=fmt(fingerPct,2)+" %";
   if(gripScoreEl)gripScoreEl.textContent=fmt(gripScore,2);
@@ -857,10 +916,16 @@ function renderHandPosture(){
  });
 }
 function postureScores(){
- const duration=kManualDuration()||0,result={};
+ const duration=kManualDuration(),result={};
  ["right","left"].forEach(side=>{
-  const prefix=side==="right"?"dx":"ix",grip=document.querySelector('[name="'+prefix+'ManoAgarre"]'),shoulderExposure=kForcedExposure("shoulder",side),elbowExposure=kForcedExposure("elbow",side),wristExposure=kForcedExposure("wrist",side),shoulder=postureScore(postureShoulderTable,shoulderExposure.pct),elbow=postureScore(postureElbowTable,elbowExposure.pct),wrist=postureScore(postureWristTable,wristExposure.pct),handSeconds=handInputSeconds(prefix+"ManoTiempo",duration),handPct=duration>0?handSeconds/duration*100:0,fingerSeconds=handInputSeconds(prefix+"ManoDedoTiempo",duration),fingerPct=duration>0?fingerSeconds/duration*100:0,hand=postureScore(postureFingerTable,fingerPct)+((grip?.value==="none"||grip?.value==="grip")?0:postureScore(postureHandTable,handPct)),stereoValue=stereo(prefix);
-  result[side]={shoulder,elbow,wrist,hand,handGrip:(grip?.value==="none"||grip?.value==="grip")?0:postureScore(postureHandTable,handPct),handFinger:postureScore(postureFingerTable,fingerPct),stereo:stereoValue,base:Math.max(shoulder,elbow,wrist,hand),total:Math.max(shoulder,elbow,wrist,hand)+stereoValue};
+  const prefix=side==="right"?"dx":"ix",grip=document.querySelector('[name="'+prefix+'ManoAgarre"]');
+  const shoulder=kPostureSideScore("shoulder",side),elbow=kPostureSideScore("elbow",side),wrist=kPostureSideScore("wrist",side);
+  const handPct=handInputPct(prefix+"ManoTiempo",duration),fingerPct=handInputPct(prefix+"ManoDedoTiempo",duration);
+  const valid=Number.isFinite(handPct)&&Number.isFinite(fingerPct)&&handPct+fingerPct<=100+1e-8;
+  const handGrip=valid?((grip?.value==="none"||grip?.value==="grip")?0:postureScore(postureHandTable,handPct)):NaN;
+  const handFinger=valid?postureScore(postureFingerTable,fingerPct):NaN,hand=handGrip+handFinger,stereoValue=stereo(prefix);
+  const base=Math.max(shoulder,elbow,wrist,hand);
+  result[side]={shoulder,elbow,wrist,hand,handGrip,handFinger,stereo:stereoValue,base,total:base+stereoValue};
  });
  return result;
 }
@@ -936,7 +1001,7 @@ function calculate(){
  const md=durationMultiplier(tntr);document.getElementById("multDuracion").textContent=fmt(md,3);
  const cycles=n("ciclosEfectivos"),obs=n("cicloObservado"),cycle=cycles>0?60*tntr/cycles:0,diff=cycle>0&&obs>0?Math.abs(cycle-obs)/cycle*100:null;
  document.getElementById("cicloNeto").textContent=cycle?fmt(cycle,2):"—";document.getElementById("criterioCicloNota")&&(document.getElementById("criterioCicloNota").innerHTML=cycles>0?"<strong>Criterio utilizado:</strong> se utiliza el <strong>ciclo calculado</strong> porque se han introducido ciclos efectivos.":"<strong>Criterio utilizado:</strong> no se han introducido ciclos efectivos, por lo que se utiliza el <strong>ciclo observado</strong>.");document.getElementById("diferenciaCiclo").textContent=diff===null?"—":fmt(diff,2);document.getElementById("minNoJustificados").textContent=diff===null?"—":fmt(Math.abs(cycle-obs)*cycles/60,2);document.getElementById("alertaCiclo").textContent=diff===null?"—":diff>5?"Revisar: > 5 %":"Concordante: ≤ 5 %";
- const actionCycle=cycles>0?cycle:obs,dxA=n("dxAcciones"),ixA=n("ixAcciones"),dxMin=actionCycle>0?dxA*60/actionCycle:0,ixMin=actionCycle>0?ixA*60/actionCycle:0,dxF=freq(dxMin,form.elements.dxInterrupciones.value==="si"),ixF=freq(ixMin,form.elements.ixInterrupciones.value==="si"),dxF34s=forceInputSeconds("dxFuerza34",actionCycle),dxF57s=forceInputSeconds("dxFuerza57",actionCycle),dxF810s=forceInputSeconds("dxFuerza810",actionCycle),ixF34s=forceInputSeconds("ixFuerza34",actionCycle),ixF57s=forceInputSeconds("ixFuerza57",actionCycle),ixF810s=forceInputSeconds("ixFuerza810",actionCycle),dxF34=actionCycle>0?lookup(force34,dxF34s/actionCycle):0,dxF57=actionCycle>0?lookup(force57,dxF57s/actionCycle):0,dxF810=actionCycle>0?lookup(force810,dxF810s/actionCycle):0,ixF34=actionCycle>0?lookup(force34,ixF34s/actionCycle):0,ixF57=actionCycle>0?lookup(force57,ixF57s/actionCycle):0,ixF810=actionCycle>0?lookup(force810,ixF810s/actionCycle):0,dxForce=forceScore(dxF34s,dxF57s,dxF810s,actionCycle),ixForce=forceScore(ixF34s,ixF57s,ixF810s,actionCycle),dxS=stereo("dx"),ixS=stereo("ix"),a=parseFloat(form.querySelector('[name="compA"]:checked')?.dataset.compA)||0,b=parseFloat(form.querySelector('[name="compB"]:checked')?.dataset.compB)||0,comp=a+b;
+ const actionCycle=studyCycleSeconds(tntr),dxA=n("dxAcciones"),ixA=n("ixAcciones"),dxMin=actionCycle>0?dxA*60/actionCycle:0,ixMin=actionCycle>0?ixA*60/actionCycle:0,dxF=freq(dxMin,form.elements.dxInterrupciones.value==="si"),ixF=freq(ixMin,form.elements.ixInterrupciones.value==="si"),dxF34s=forceInputSeconds("dxFuerza34",actionCycle),dxF57s=forceInputSeconds("dxFuerza57",actionCycle),dxF810s=forceInputSeconds("dxFuerza810",actionCycle),ixF34s=forceInputSeconds("ixFuerza34",actionCycle),ixF57s=forceInputSeconds("ixFuerza57",actionCycle),ixF810s=forceInputSeconds("ixFuerza810",actionCycle),dxF34=actionCycle>0?lookup(force34,dxF34s/actionCycle):0,dxF57=actionCycle>0?lookup(force57,dxF57s/actionCycle):0,dxF810=actionCycle>0?lookup(force810,dxF810s/actionCycle):0,ixF34=actionCycle>0?lookup(force34,ixF34s/actionCycle):0,ixF57=actionCycle>0?lookup(force57,ixF57s/actionCycle):0,ixF810=actionCycle>0?lookup(force810,ixF810s/actionCycle):0,dxForce=forceScore(dxF34s,dxF57s,dxF810s,actionCycle),ixForce=forceScore(ixF34s,ixF57s,ixF810s,actionCycle),dxS=stereo("dx"),ixS=stereo("ix"),a=parseFloat(form.querySelector('[name="compA"]:checked')?.dataset.compA)||0,b=parseFloat(form.querySelector('[name="compB"]:checked')?.dataset.compB)||0,comp=a+b;
  const setOptional=(id,v,d=2)=>{const el=document.getElementById(id);if(el)el.textContent=fmt(v,d)};setOptional("dxAccionesMin",dxMin);setOptional("ixAccionesMin",ixMin);setOptional("dxFrecuencia",dxF);setOptional("ixFrecuencia",ixF);setOptional("dxFuerzaScore",dxForce);setOptional("ixFuerzaScore",ixForce);setOptional("dxStereoScore",dxS);setOptional("ixStereoScore",ixS);setOptional("compA",a);setOptional("compB",b);setOptional("compTotal",comp);setOptional("finalFreqActionsDx",dxMin);setOptional("finalFreqActionsIx",ixMin);setOptional("finalForce34Dx",dxF34);setOptional("finalForce57Dx",dxF57);setOptional("finalForce810Dx",dxF810);setOptional("finalForce34Ix",ixF34);setOptional("finalForce57Ix",ixF57);setOptional("finalForce810Ix",ixF810);setOptional("finalStereoDx",dxS);setOptional("finalStereoIx",ixS);setOptional("finalCompADx",a);setOptional("finalCompAIx",a);setOptional("finalCompBDx",b);setOptional("finalCompBIx",b);
  const ps=postureScores(),dxPosture=ps.right.total,ixPosture=ps.left.total;
  document.getElementById("finalPostureDx").textContent=fmt(dxPosture,2);document.getElementById("finalPostureIx").textContent=fmt(ixPosture,2);
@@ -944,12 +1009,15 @@ function calculate(){
  document.getElementById("finalElbowDx")&&(document.getElementById("finalElbowDx").textContent=fmt(ps.right.elbow,2));document.getElementById("finalElbowIx")&&(document.getElementById("finalElbowIx").textContent=fmt(ps.left.elbow,2));
  document.getElementById("finalWristDx")&&(document.getElementById("finalWristDx").textContent=fmt(ps.right.wrist,2));document.getElementById("finalWristIx")&&(document.getElementById("finalWristIx").textContent=fmt(ps.left.wrist,2));
  document.getElementById("finalHandDx")&&(document.getElementById("finalHandDx").textContent=fmt(ps.right.hand,2));document.getElementById("finalHandIx")&&(document.getElementById("finalHandIx").textContent=fmt(ps.left.hand,2));document.getElementById("finalHandGripDx")&&(document.getElementById("finalHandGripDx").textContent=fmt(ps.right.handGrip,2));document.getElementById("finalHandGripIx")&&(document.getElementById("finalHandGripIx").textContent=fmt(ps.left.handGrip,2));document.getElementById("finalHandFingerDx")&&(document.getElementById("finalHandFingerDx").textContent=fmt(ps.right.handFinger,2));document.getElementById("finalHandFingerIx")&&(document.getElementById("finalHandFingerIx").textContent=fmt(ps.left.handFinger,2));
- const dxBase=dxF+dxForce+dxPosture+comp,ixBase=ixF+ixForce+ixPosture+comp,dxFinal=dxBase*(rm??1)*md,ixFinal=ixBase*(rm??1)*md;
+ const dxIssues=manualExposureIssue("right"),ixIssues=manualExposureIssue("left");
+ const validation=document.getElementById("manualExposureValidation");
+ if(validation){validation.hidden=!dxIssues.length&&!ixIssues.length;validation.textContent=[...dxIssues.map(msg=>"Derecha · "+msg),...ixIssues.map(msg=>"Izquierda · "+msg)].join(" ");if(!validation.hidden)validation.textContent+=" Revise los datos manuales para obtener el índice final.";}
+ const dxBase=dxF+dxForce+dxPosture+comp,ixBase=ixF+ixForce+ixPosture+comp,dxFinal=dxIssues.length?NaN:dxBase*(rm??1)*md,ixFinal=ixIssues.length?NaN:ixBase*(rm??1)*md;
  const set=(id,v,d=2)=>document.getElementById(id).textContent=Number.isFinite(v)?fmt(v,d):"—";
  set("finalFreqDx",dxF);set("finalForceDx",dxForce);set("finalCompDx",comp);set("finalBaseDx",dxBase);set("finalRecDx",rm??1,3);set("finalDurDx",md,3);set("resultadoFinalDx",dxFinal);setRiskBlock("resultadoFinalDx",dxFinal);setClassificationOutput("clasificacionDx",dxFinal);
  set("finalFreqIx",ixF);set("finalForceIx",ixForce);set("finalCompIx",comp);set("finalBaseIx",ixBase);set("finalRecIx",rm??1,3);set("finalDurIx",md,3);set("resultadoFinalIx",ixFinal);setRiskBlock("resultadoFinalIx",ixFinal);setClassificationOutput("clasificacionIx",ixFinal);
 }
-function safeCalculate(){try{calculate();renderHandPosture();renderWordTables();return true}catch(error){console.error("OCRA calculate:",error);status.textContent="Se ha producido un error en el cálculo. La navegación continúa disponible.";return false}}
+function safeCalculate(){try{calculate();refreshManualReference();renderHandPosture();renderWordTables();return true}catch(error){console.error("OCRA calculate:",error);status.textContent="Se ha producido un error en el cálculo. La navegación continúa disponible.";return false}}
 function markDirty(){dirty=true;status.textContent="";safeCalculate()}
 function addKinoveaFileInput(){
  const container=document.getElementById("kinoveaFileInputs");if(!container)return;
@@ -1047,16 +1115,36 @@ function simActualRecoveryHours(){
  const r=recoveryState.lastResult;
  return r?.valid&&Number.isFinite(r.hours)?r.hours:recoveryHours(eff,n("numPausas"),meal);
 }
-function simPostureTime(kind,side){
+function simPostureTime(kind,side,tntr=studyNetMinutes()){
  try{
-  const exposure=kForcedExposure(kind,side);
-  if(ensureManualPosture()[kind][side].source==="manual")return Math.max(0,exposure.seconds);
-  return Math.max(0,exposure.pct/100*simActualTNTR()*60);
+   const exposure=kForcedExposure(kind,side);
+   return Number.isFinite(exposure.pct)?Math.max(0,Math.min(100,exposure.pct)/100*studyCycleSeconds(tntr)):0;
  }catch(e){return 0}
 }
+function simHandTimeFromStudy(name,tntr){
+ const pct=handInputPct(name,kManualDuration());
+ if(!Number.isFinite(pct))return 0;
+ return document.getElementById("manoModo")?.value==="porcentaje"?pct:pct/100*studyCycleSeconds(tntr);
+}
+// Los archivos de simulación ya guardados usaban segundos del TNTR.
+// Conservar su porcentaje de exposición al convertirlos a segundos del ciclo.
+function simLegacyToCycle(state,tntr){
+ const converted=simClone(state||{}),duration=Math.max(0,tntr)*60,cycles=Math.max(0,kNum(converted.simCycles,0));
+ const cycle=cycles>0?duration/cycles:Math.max(0,kNum(converted.simObservedCycle,0));
+ if(duration<=0||cycle<=0)return converted; // No inventar una referencia; se validará el tiempo.
+ ["Shoulder","Elbow","Wrist"].forEach(kind=>["Dx","Ix"].forEach(side=>{
+   const timeKey="sim"+kind+"Time"+side,pctKey="sim"+kind+"PctInput"+side;
+   const pct=Math.max(0,kNum(converted[timeKey],0))*100/duration;
+   converted[timeKey]=pct*cycle/100;converted[pctKey]=pct;
+ }));
+ if(converted.simHandMode!=="porcentaje")["Dx","Ix"].forEach(side=>["simFingerTime","simGripTime"].forEach(key=>{
+   converted[key+side]=Math.max(0,kNum(converted[key+side],0))*cycle/duration;
+ }));
+ return converted;
+}
 function simRestoreSaved(saved){
- const current=saved?.current&&typeof saved.current==="object"?saved.current:null;
- const baseline=saved?.baseline&&typeof saved.baseline==="object"?saved.baseline:current;
+ let current=saved?.current&&typeof saved.current==="object"?saved.current:null;
+ let baseline=saved?.baseline&&typeof saved.baseline==="object"?saved.baseline:current;
  if(!current)return simSetInitialFromStudy();
  simulationState={baseline:simClone(baseline||{}),current:simClone(current),initialised:true};
  if(saved?.recovery&&typeof saved.recovery==="object"){
@@ -1066,7 +1154,12 @@ function simRestoreSaved(saved){
    simRecoveryRenderInputs();
    if(simRecoveryState.inherited)simRecoveryApplyStoredResult();else simRecoveryCalculate();
  }
- simulationState.recoveryBaseline=simClone(simRecoveryState);
+ if(saved.timeReference!=="cycle"){
+   const oldBaselineTNTR=Number.isFinite(saved.recoveryBaseline?.initialTNTR)?saved.recoveryBaseline.initialTNTR:studyNetMinutes();
+   baseline=simLegacyToCycle(baseline,oldBaselineTNTR);current=simLegacyToCycle(current,simNum("simTNTR"));
+   simulationState.baseline=simClone(baseline);
+ }
+ simulationState.recoveryBaseline=simClone(saved.recoveryBaseline||simRecoveryState);
  simulationState.recoveryCurrent=simClone(simRecoveryState);
  simWriteState(current);
  simulationState.current=simReadState();
@@ -1075,6 +1168,9 @@ function simRestoreSaved(saved){
 }
 function simPostureRepresentativeAngle(kind,side){
  const exposure=kForcedExposure(kind,side);
+ // El tiempo manual ya está clasificado como forzado. El ángulo inicial
+ // de simulación es únicamente orientativo, no una medición.
+ if(ensureManualPosture()[kind][side].source==="manual"&&exposure.pct>0)return kind==="shoulder"?80:kind==="elbow"?60.1:45.1;
  return Number.isFinite(exposure.angle)?exposure.angle:0;
 }
 function simSetInitialFromStudy(){
@@ -1082,8 +1178,25 @@ function simSetInitialFromStudy(){
  const baseline={},eff=shiftBaseMinutes(),pauses=n("tiempoPausas"),meal=n("pausaComer"),nonRep=n("noRepetitivo"),tntr=Math.max(0,eff-pauses-meal-nonRep);
  const originalHandMode=document.getElementById("manoModo")?.value==="porcentaje"?"porcentaje":"segundos";
  simSet("simTNTR",tntr);simSet("simHandMode",originalHandMode);updateSimHandModeUI();simSetText("simShiftDuration",eff);simSetText("simNonRep",nonRep);simSet("simCycles",n("ciclosEfectivos"));simSet("simObservedCycle",n("cicloObservado"));simSet("simActionsDx",n("dxAcciones"));simSet("simActionsIx",n("ixAcciones"));simSet("simInterruptionsDx",form.elements.dxInterrupciones?.value||"si");simSet("simInterruptionsIx",form.elements.ixInterrupciones?.value||"si");simSet("simForceMode",document.getElementById("fuerzaModo")?.value||"segundos");
- ["Dx","Ix"].forEach(side=>{const p=side.toLowerCase();simSet("simForce"+side+"34",n(p+"Fuerza34"));simSet("simForce"+side+"57",n(p+"Fuerza57"));simSet("simForce"+side+"810",n(p+"Fuerza810"));simSet("simFingerTime"+side,n(p+"ManoDedoTiempo"));simSet("simGrip"+side,form.elements[p+"ManoAgarre"]?.value||"none");simSet("simGripTime"+side,n(p+"ManoTiempo"));const bodySide=p==="dx"?"right":"left";["shoulder","elbow","wrist"].forEach(kind=>{const key=kind.charAt(0).toUpperCase()+kind.slice(1),t=simPostureTime(kind,bodySide);simSet("sim"+key+"Time"+side,t);simSet("sim"+key+"Angle"+side,t>0?simPostureRepresentativeAngle(kind,bodySide):0)})});
- simSetInitialComplementaryOptions();Object.assign(baseline,simReadState());simulationState={baseline:simClone(baseline),current:simClone(baseline),initialised:true};simRenderChanged();simCalculate();
+ ["Dx","Ix"].forEach(side=>{const p=side.toLowerCase();simSet("simForce"+side+"34",n(p+"Fuerza34"));simSet("simForce"+side+"57",n(p+"Fuerza57"));simSet("simForce"+side+"810",n(p+"Fuerza810"));simSet("simFingerTime"+side,simHandTimeFromStudy(p+"ManoDedoTiempo",tntr));simSet("simGrip"+side,form.elements[p+"ManoAgarre"]?.value||"none");simSet("simGripTime"+side,simHandTimeFromStudy(p+"ManoTiempo",tntr));const bodySide=p==="dx"?"right":"left";["shoulder","elbow","wrist"].forEach(kind=>{const key=kind.charAt(0).toUpperCase()+kind.slice(1),t=simPostureTime(kind,bodySide,tntr);simSet("sim"+key+"Time"+side,t);simSet("sim"+key+"Angle"+side,t>0?simPostureRepresentativeAngle(kind,bodySide):0)})});
+ simSetInitialComplementaryOptions();simInitialisePosturePercentages();Object.assign(baseline,simReadState());simulationState={baseline:simClone(baseline),current:simClone(baseline),initialised:true};simRenderChanged();simCalculate();
+}
+// Al entrar desde un estudio recién completado, heredar su exposición actual.
+// No sobrescribir una simulación que el usuario haya editado.
+function simRefreshFromStudyIfUnmodified(){
+ if(!simulationState?.initialised)return;
+ if(simStateHasChanges(simulationState.baseline,simReadState())||simRecoveryHasChanges(simulationState.recoveryBaseline,simRecoveryState))return;
+ if(manualExposureIssue("right").length||manualExposureIssue("left").length){
+   const el=document.getElementById("simStatus");if(el)el.textContent="Revise el tiempo de referencia y los datos manuales en la evaluación antes de iniciar la simulación.";
+   return;
+ }
+ simSetInitialFromStudy();
+ simRecoveryInitFromStudy();
+ simulationState.baseline=simClone(simReadState());
+ simulationState.current=simClone(simulationState.baseline);
+ simulationState.recoveryBaseline=simClone(simRecoveryState);
+ simulationState.recoveryCurrent=simClone(simRecoveryState);
+ simCalculate();
 }
 function simSetInitialComplementaryOptions(){
  const a=document.getElementById("simCompA"),b=document.getElementById("simCompB");if(!a||!b)return;
@@ -1096,13 +1209,17 @@ function simAngleActive(kind,angle){
  const a=Number(angle)||0;
  return kind==="shoulder"?a>=80:kind==="elbow"?a>60:a>45;
 }
+function simCycleSeconds(tntr=Math.max(0,simNum("simTNTR"))){
+ const cycles=simNum("simCycles"),observed=simNum("simObservedCycle");
+ return cycles>0?Math.max(0,60*tntr/cycles):observed;
+}
 function simHandMode(){return document.getElementById("simHandMode")?.value==="porcentaje"?"porcentaje":"segundos"}
 function simHandInputSeconds(id,tntr){
- const value=Math.max(0,simNum(id)),duration=Math.max(0,tntr)*60;
+ const value=Math.max(0,simNum(id)),duration=simCycleSeconds(tntr);
  return simHandMode()==="porcentaje"?duration*value/100:value;
 }
 function updateSimHandModeUI(){
- const mode=simHandMode(),unit=mode==="porcentaje"?"% TNTR":"s";
+ const mode=simHandMode(),unit=mode==="porcentaje"?"% ciclo":"s";
  document.querySelectorAll(".sim-hand-unit").forEach(el=>el.textContent=unit);
  ["Dx","Ix"].forEach(side=>["simFingerTime"+side,"simGripTime"+side].forEach(id=>{
    const el=document.getElementById(id);if(!el)return;
@@ -1112,7 +1229,7 @@ function updateSimHandModeUI(){
 }
 function convertSimHandMode(fromMode,toMode){
  if(fromMode===toMode)return;
- const duration=Math.max(0,simNum("simTNTR"))*60;
+ const duration=simCycleSeconds();
  ["Dx","Ix"].forEach(side=>["simFingerTime"+side,"simGripTime"+side].forEach(id=>{
    const el=document.getElementById(id);if(!el)return;
    const value=Math.max(0,Number(el.value)||0);
@@ -1121,27 +1238,34 @@ function convertSimHandMode(fromMode,toMode){
  }));
 }
 function validateSimHandExposure(prefix,changedId,tntr){
- const duration=Math.max(0,tntr)*60,finger=document.getElementById("simFingerTime"+prefix),grip=document.getElementById("simGripTime"+prefix),warning=document.getElementById("simHandWarning"+prefix),limit=simHandMode()==="porcentaje"?100:duration;
+ const duration=simCycleSeconds(tntr),finger=document.getElementById("simFingerTime"+prefix),grip=document.getElementById("simGripTime"+prefix),warning=document.getElementById("simHandWarning"+prefix),limit=simHandMode()==="porcentaje"?100:duration;
  if(!finger||!grip)return;
- const changed=changedId==="simFingerTime"+prefix?finger:grip,other=changed===finger?grip:finger;
- const otherValue=Math.max(0,Number(other.value)||0),current=Math.max(0,Number(changed.value)||0),maxAllowed=Math.max(0,limit-otherValue);
- const exceeded=current>maxAllowed+1e-9;
- if(exceeded)changed.value=String(Number(maxAllowed.toFixed(2)));
- if(warning)warning.hidden=!exceeded;
+ const total=Math.max(0,Number(finger.value)||0)+Math.max(0,Number(grip.value)||0);
+ if(warning)warning.hidden=total>limit+1e-9?false:true;
+}
+function simExposureIssue(prefix,cycle){
+ const issues=[];
+ ["Shoulder","Elbow","Wrist"].forEach((kind,i)=>{
+    const value=simNum("sim"+kind+"Time"+prefix);
+    if(value>cycle+1e-8)issues.push(["Hombro","Codo","Muñeca"][i]+": el tiempo supera el ciclo simulado o falta definirlo.");
+ });
+ const limit=simHandMode()==="porcentaje"?100:cycle;
+ if(simNum("simFingerTime"+prefix)+simNum("simGripTime"+prefix)>limit+1e-8)issues.push("Mano-dedo: la suma supera el tiempo de ciclo o el 100 %.");
+ return issues;
 }
 function simPostureSide(side,tntr){
- const prefix=side==="right"?"Dx":"Ix",duration=Math.max(0,tntr)*60,pct=duration>0?100/duration:0;
+ const prefix=side==="right"?"Dx":"Ix",duration=simCycleSeconds(tntr);
  const scores={};
  ["shoulder","elbow","wrist"].forEach(kind=>{
-   const key=kind.charAt(0).toUpperCase()+kind.slice(1),angle=simNum("sim"+key+"Angle"+prefix),time=Math.min(duration,simNum("sim"+key+"Time"+prefix));
-   const active=simAngleActive(kind,angle),actualPct=active?time*pct:0;
+   const key=kind.charAt(0).toUpperCase()+kind.slice(1),angle=simNum("sim"+key+"Angle"+prefix),time=simNum("sim"+key+"Time"+prefix);
+   const active=simAngleActive(kind,angle),actualPct=active?manualExposurePct(time,duration,"segundos"):0;
    simSetText("sim"+key+"Pct"+prefix,fmt(actualPct,2)+" %");
    const table=kind==="shoulder"?postureShoulderTable:kind==="elbow"?postureElbowTable:postureWristTable;
    scores[kind]=postureScore(table,actualPct);
  });
- const fingerTime=Math.min(duration,simHandInputSeconds("simFingerTime"+prefix,tntr)),fingerPct=duration>0?100*fingerTime/duration:0;
+ const fingerPct=manualExposurePct(simNum("simFingerTime"+prefix),duration,simHandMode());
  const grip=document.getElementById("simGrip"+prefix)?.value||"none";
- const gripTime=Math.min(duration,simHandInputSeconds("simGripTime"+prefix,tntr)),gripPct=duration>0?100*gripTime/duration:0;
+ const gripPct=manualExposurePct(simNum("simGripTime"+prefix),duration,simHandMode());
  scores.hand=postureScore(postureFingerTable,fingerPct)+((grip==="none"||grip==="grip")?0:postureScore(postureHandTable,gripPct));
  const checkedStereo=[...document.querySelectorAll("#simStereoReasons"+prefix+" [data-sim-stereo-reason]:checked")];
  const stereoScores=checkedStereo.map(el=>{const def=simStereoDefs.find(d=>el.id==="simStereo"+d.key+prefix);return def?.score||0});
@@ -1151,10 +1275,10 @@ function simPostureSide(side,tntr){
 }
 function simSyncPostureField(id){
  const m=id.match(/^sim(Shoulder|Elbow|Wrist)(Time|PctInput)(Dx|Ix)$/);if(!m)return;
- const kind=m[1],mode=m[2],side=m[3],duration=Math.max(0,simNum("simTNTR"))*60;
+ const kind=m[1],mode=m[2],side=m[3],duration=simCycleSeconds();
  const timeId="sim"+kind+"Time"+side,pctId="sim"+kind+"PctInput"+side;
  if(mode==="Time"){
-   const seconds=Math.min(duration,simNum(timeId));
+   const seconds=simNum(timeId);
    simSet(pctId,duration>0?seconds/duration*100:0);
  }else{
    const pct=Math.min(100,simNum(pctId));
@@ -1163,14 +1287,16 @@ function simSyncPostureField(id){
 }
 function simInitialisePosturePercentages(){
  ["Shoulder","Elbow","Wrist"].forEach(kind=>["Dx","Ix"].forEach(side=>{
-   const duration=Math.max(0,simNum("simTNTR"))*60,seconds=Math.min(duration,simNum("sim"+kind+"Time"+side));
+   const duration=simCycleSeconds(),seconds=simNum("sim"+kind+"Time"+side);
    simSet("sim"+kind+"PctInput"+side,duration>0?seconds/duration*100:0);
  }));
 }
 function simCalculate(){
  if(!simulationState.initialised)return;
- const tntr=Math.max(0,simNum("simTNTR")),cycles=simNum("simCycles"),observed=simNum("simObservedCycle"),cycle=cycles>0?60*tntr/cycles:observed;
+ const tntr=Math.max(0,simNum("simTNTR")),cycle=simCycleSeconds(tntr);
  simSet("simTNTR",tntr);
+ simInitialisePosturePercentages();
+ ["Dx","Ix"].forEach(prefix=>validateSimHandExposure(prefix,"",tntr));
  const dxMin=cycle>0?simNum("simActionsDx")*60/cycle:0,ixMin=cycle>0?simNum("simActionsIx")*60/cycle:0;
  const dxF=freq(dxMin,document.getElementById("simInterruptionsDx")?.value==="si"),ixF=freq(ixMin,document.getElementById("simInterruptionsIx")?.value==="si");
  const forceMode=document.getElementById("simForceMode")?.value||"segundos";
@@ -1183,7 +1309,10 @@ function simCalculate(){
  const recoveryHours=simRecoveryState.lastResult?.valid&&Number.isFinite(simRecoveryState.lastResult.hours)
    ?Math.min(9,Math.max(0,simRecoveryState.lastResult.hours))
    :simActualRecoveryHours(),rm=recoveryMultiplier(recoveryHours),md=durationMultiplier(tntr);
- const dxBase=dxF+dxForce+dxPost.total+comp,ixBase=ixF+ixForce+ixPost.total+comp,dxFinal=dxBase*rm*md,ixFinal=ixBase*rm*md;
+ const dxIssues=simExposureIssue("Dx",cycle),ixIssues=simExposureIssue("Ix",cycle);
+ const dxBase=dxF+dxForce+dxPost.total+comp,ixBase=ixF+ixForce+ixPost.total+comp,dxFinal=dxIssues.length?NaN:dxBase*rm*md,ixFinal=ixIssues.length?NaN:ixBase*rm*md;
+ const validation=document.getElementById("simExposureValidation");
+ if(validation){validation.hidden=!dxIssues.length&&!ixIssues.length;validation.textContent=[...dxIssues.map(msg=>"Derecha · "+msg),...ixIssues.map(msg=>"Izquierda · "+msg)].join(" ");}
  simSetText("simResultDx",fmt(dxFinal,2));simSetText("simResultIx",fmt(ixFinal,2));setRiskBlock("simResultDx",dxFinal);setRiskBlock("simResultIx",ixFinal);setClassificationOutput("simClassificationDx",dxFinal);setClassificationOutput("simClassificationIx",ixFinal);
  simSetText("simFreqDx",fmt(dxF,2));simSetText("simFreqIx",fmt(ixF,2));
  simSetText("simPostureDx",fmt(dxPost.total,2));simSetText("simPostureIx",fmt(ixPost.total,2));
@@ -1429,7 +1558,7 @@ function ocraReportText(id){
 }
 function ocraReportNumber(id){
  const v=Number(String(ocraReportText(id)).replace(",","."));
- return Number.isFinite(v)?v:0;
+ return Number.isFinite(v)?v:NaN;
 }
 function ocraReportEsc(value){
  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1604,10 +1733,39 @@ function initWordTables(){
  document.getElementById("generateOCRAReportTables")?.addEventListener("click",renderWordTables);
  renderWordTables();
 }
+// Ayudas contextuales: interrogante circular y ventana emergente como MAPO.
+let ocraHelpSerial=0;
+function ocraOpenHelp(title,content,trigger){
+ const dialog=document.createElement("dialog"),heading=document.createElement("h3");
+ heading.id="ocraHelpTitle"+(++ocraHelpSerial);heading.textContent=title;
+ dialog.className="ocra-help-dialog";dialog.setAttribute("aria-labelledby",heading.id);
+ const body=content.cloneNode(true);body.classList.add("ocra-help-body");
+ const bar=document.createElement("div"),close=document.createElement("button");
+ bar.className="ocra-help-actions";close.type="button";close.className="toolbar-btn";close.textContent="Cerrar";
+ bar.append(close);dialog.append(heading,body,bar);document.body.append(dialog);
+ close.addEventListener("click",()=>dialog.close());
+ dialog.addEventListener("close",()=>{dialog.remove();if(trigger.isConnected)trigger.focus()},{once:true});
+ dialog.addEventListener("click",ev=>{if(ev.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(ev.clientX<rect.left||ev.clientX>rect.right||ev.clientY<rect.top||ev.clientY>rect.bottom)dialog.close();});
+ dialog.showModal();close.focus();
+}
+function ocraPrepareHelp(root=document){
+ root.querySelectorAll("details.help-panel").forEach(panel=>{
+   const summary=panel.querySelector("summary"),content=panel.querySelector(".help-content");
+   if(!summary||!content)return;
+   const title=summary.textContent.replace(/^ⓘ\s*/,"").trim(),row=document.createElement("div"),trigger=document.createElement("button"),label=document.createElement("span");
+   row.className="ocra-help-row";trigger.type="button";trigger.className="ocra-help-trigger";trigger.textContent="?";trigger.setAttribute("aria-label",title);trigger.setAttribute("aria-haspopup","dialog");label.textContent=title;
+   trigger.addEventListener("click",()=>ocraOpenHelp(title,content,trigger));row.append(trigger,label);panel.replaceWith(row);
+ });
+}
+function ocraInitHelp(){
+ document.querySelectorAll("[data-ocra-manual-help]").forEach(el=>el.innerHTML=manualReferenceMarkup());
+ ocraPrepareHelp(document);
+}
 function initApp(){
   // La navegación se inicializa primero y no depende del cálculo ni de Kinovea.
   initNavigation();
   try{initCore()}catch(error){console.error("OCRA initCore:",error);status.textContent="El estudio está disponible, pero se ha producido un error al inicializar algunos controles."}
+  try{ocraInitHelp()}catch(error){console.error("OCRA help:",error)}
   try{initSimulation()}catch(error){console.error("OCRA initSimulation:",error)}
   try{initWordTables()}catch(error){console.error("OCRA initWordTables:",error)}
   try{initKinovea()}catch(error){console.error("OCRA initKinovea:",error);kSetStatus("Los controles de Kinovea no se han podido inicializar correctamente.")}
