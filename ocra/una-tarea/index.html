@@ -25,14 +25,30 @@
 .ocra-extra-actions summary::-webkit-details-marker{display:none}
 .ocra-extra-menu{display:flex;flex-direction:column;gap:8px;position:absolute;bottom:calc(100% + 8px);left:0;min-width:220px;background:#fff;border:1px solid #d8e0e8;border-radius:8px;padding:12px;box-shadow:0 2px 8px #0002;z-index:10}
 .ocra-extra-menu a{text-align:center;text-decoration:none}
+
+/* V03–V05: presentation only, scoped to this modality. */
+.ocra-shell>.ocra-header{background:transparent;box-shadow:none;border:0;text-align:left;padding:8px 0;margin:0;color:#005a9c}
+.ocra-shell>.ocra-header h1{color:#005a9c;font-size:20px;margin:0}
+.screen-counter{margin:8px 0 12px}
+.screen-title{gap:12px;align-items:center;margin-bottom:18px}
+.screen-title h2{font-size:22px}
+.screen-title>span{width:32px;height:32px;flex-basis:32px}
+.screen .form-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.screen .form-grid>*,.screen .side-grid>*{min-width:0}
+.screen .form-grid input:not([type=checkbox]):not([type=radio]),.screen .form-grid select,.screen .form-grid textarea{max-width:100%;box-sizing:border-box}
+.screen .calculation-box{padding:16px;margin-block:14px;border-radius:12px}
+.screen .result-table-wrap{max-width:100%;overflow-x:auto}
+.screen .compact-table th,.screen .compact-table td{padding:9px 10px;vertical-align:middle}
+.screen .compact-table th{color:#005a9c;background:#eef2f7}
+.screen .compact-table td{overflow-wrap:break-word}
+.screen .compact-table input,.screen .compact-table select{max-width:100%;box-sizing:border-box}
+@media(max-width:760px){.screen .form-grid{grid-template-columns:1fr}.screen-title h2{font-size:19px}.screen .calculation-box{padding:12px}.screen .compact-table th,.screen .compact-table td{padding:7px}}
 </style>
 </head>
 <body>
 <main class="ocra-shell">
 <header class="ocra-header">
-  <div class="brand">ERGONOMIC ANALYZER · OCRA</div>
-  <h1>Checklist OCRA Revisado</h1>
-  <p>Estudio de movimientos repetitivos y exposición de la extremidad superior.</p>
+  <h1>OCRA · Una tarea</h1>
 </header>
 
 <div class="screen-counter" id="screenCounter">Pantalla 1 de 13</div>
