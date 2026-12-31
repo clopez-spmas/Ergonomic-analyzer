@@ -125,6 +125,7 @@ function initNavigation(){
     try{simRefreshFromStudyIfUnmodified()}catch(error){console.error("OCRA simulation refresh:",error);}
    }
    renderNavigation();
+   refreshStudyGate();
  }
 
  function navigate(delta){
@@ -1147,12 +1148,12 @@ function calculate(){
  const dxIssues=[...manualExposureIssue("right"),...kCaptureSideIssue("right")],ixIssues=[...manualExposureIssue("left"),...kCaptureSideIssue("left")];
  const validation=document.getElementById("manualExposureValidation");
  if(validation){validation.hidden=!dxIssues.length&&!ixIssues.length;validation.textContent=[...dxIssues.map(msg=>"Derecha · "+msg),...ixIssues.map(msg=>"Izquierda · "+msg)].join(" ");if(!validation.hidden)validation.textContent+=" Revise los datos indicados para obtener el índice final.";}
- const dxBase=dxF+dxForce+dxPosture+comp,ixBase=ixF+ixForce+ixPosture+comp,dxFinal=dxIssues.length?NaN:dxBase*(rm??1)*md,ixFinal=ixIssues.length?NaN:ixBase*(rm??1)*md;
+ const dxBase=dxF+dxForce+dxPosture+comp,ixBase=ixF+ixForce+ixPosture+comp,dxFinal=(studyRequiredIssues().length||dxIssues.length)?NaN:dxBase*(rm??1)*md,ixFinal=(studyRequiredIssues().length||ixIssues.length)?NaN:ixBase*(rm??1)*md;
  const set=(id,v,d=2)=>document.getElementById(id).textContent=Number.isFinite(v)?fmt(v,d):"—";
  set("finalFreqDx",dxF);set("finalForceDx",dxForce);set("finalCompDx",comp);set("finalBaseDx",dxBase);set("finalRecDx",rm??1,3);set("finalDurDx",md,3);set("resultadoFinalDx",dxFinal);setRiskBlock("resultadoFinalDx",dxFinal);setClassificationOutput("clasificacionDx",dxFinal);document.getElementById("tmeProbabilityDx").textContent=tmeProbability(eff>0?dxFinal:NaN);
  set("finalFreqIx",ixF);set("finalForceIx",ixForce);set("finalCompIx",comp);set("finalBaseIx",ixBase);set("finalRecIx",rm??1,3);set("finalDurIx",md,3);set("resultadoFinalIx",ixFinal);setRiskBlock("resultadoFinalIx",ixFinal);setClassificationOutput("clasificacionIx",ixFinal);document.getElementById("tmeProbabilityIx").textContent=tmeProbability(eff>0?ixFinal:NaN);
 }
-function safeCalculate(){try{calculate();refreshManualReference();renderHandPosture();renderWordTables();return true}catch(error){console.error("OCRA calculate:",error);status.textContent="Se ha producido un error en el cálculo. La navegación continúa disponible.";return false}}
+function safeCalculate(){try{calculate();refreshManualReference();renderHandPosture();renderWordTables();refreshStudyGate();return true}catch(error){console.error("OCRA calculate:",error);status.textContent="Se ha producido un error en el cálculo. La navegación continúa disponible.";return false}}
 function markDirty(){dirty=true;status.textContent="";safeCalculate()}
 function addKinoveaFileInput(){
  const container=document.getElementById("kinoveaFileInputs");if(!container)return;
@@ -1319,6 +1320,7 @@ function simSetInitialFromStudy(){
 // Al entrar desde un estudio recién completado, heredar su exposición actual.
 // No sobrescribir una simulación que el usuario haya editado.
 function simRefreshFromStudyIfUnmodified(){
+ if(studyRequiredIssues().length)return;
  if(!simulationState?.initialised)return;
  if(simStateHasChanges(simulationState.baseline,simReadState())||simRecoveryHasChanges(simulationState.recoveryBaseline,simRecoveryState))return;
  if(manualExposureIssue("right").length||manualExposureIssue("left").length||kCaptureSideIssue("right").length||kCaptureSideIssue("left").length){
@@ -1427,6 +1429,7 @@ function simInitialisePosturePercentages(){
  }));
 }
 function simCalculate(){
+ if(studyRequiredIssues().length)return;
  if(!simulationState.initialised)return;
  const tntr=Math.max(0,simNum("simTNTR")),cycle=simCycleSeconds(tntr);
  simSet("simTNTR",tntr);
@@ -1695,6 +1698,31 @@ function studyPostureIssues(){
  }
  return issues;
 }
+function refreshStudyGate(){
+ const issues=studyRequiredIssues();
+ const screens=[...document.querySelectorAll(".screen:not(.simulation-recovery-screen)")];
+ for(const screen of screens.filter(el=>["15","16"].includes(el.dataset.screen)||el.id==="ocraReportTablesScreen")){
+   let panel=screen.querySelector("[data-ocra-study-gate]");
+   if(!panel){panel=document.createElement("div");panel.dataset.ocraStudyGate="";panel.className="notice";panel.setAttribute("role","status");const heading=screen.querySelector(".screen-title");if(heading)heading.after(panel);else screen.prepend(panel)}
+   panel.replaceChildren();
+   panel.hidden=!issues.length;
+   for(const child of [...screen.children]){
+     if(child===panel||child.classList.contains("screen-title"))continue;
+     if(issues.length){if(!child.hidden){child.dataset.ocraGateHidden="1";child.hidden=true;child.style.setProperty("display","none","important")}}
+     else if(child.dataset.ocraGateHidden){child.hidden=false;child.style.removeProperty("display");delete child.dataset.ocraGateHidden}
+   }
+   if(!issues.length)continue;
+   const title=document.createElement("strong");title.textContent="Complete los datos pendientes";panel.append(title);
+   const list=document.createElement("ul");
+   for(const issue of issues){
+     const li=document.createElement("li"),button=document.createElement("button");
+     button.type="button";button.className="toolbar-btn";button.textContent=issue.label;
+     button.addEventListener("click",()=>{const index=screens.findIndex(el=>el.dataset.screen===issue.screen);if(index>=0)window.OCRA_Navigation.show(index)});
+     li.append(button);list.append(li);
+   }
+   panel.append(list);
+ }
+}
 function studyRequiredIssues(){
  const issues=[];
  const field=name=>form.elements[name];
@@ -1939,6 +1967,7 @@ function ocraSimulationRiskSummaryTable(){
 }
 function renderWordTables(){
  const host=document.getElementById("ocraReportTables");if(!host)return;
+ if(studyRequiredIssues().length){host.replaceChildren();return;}
  const selected=[...document.querySelectorAll("[data-ocra-report-table]")].filter(x=>x.checked).map(x=>x.dataset.ocraReportTable);
  const blocks=[];
  if(selected.includes("study"))blocks.push(ocraReportTable("Resultados de la evaluación OCRA",ocraStudyReportRows()));
