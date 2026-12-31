@@ -405,9 +405,9 @@ let kinoveaState={jsonFiles:[],dataSets:[],data:null,mapping:{},range:{mode:"all
  postureManual:{
    duration:0,
    modes:{shoulder:"segundos",elbow:"segundos",wrist:"segundos"},
-   shoulder:{right:{source:"manual",flex:0,ext:0},left:{source:"manual",flex:0,ext:0}},
-   elbow:{right:{source:"manual",flex:0,ext:0},left:{source:"manual",flex:0,ext:0}},
-   wrist:{right:{source:"manual",flex:0,ext:0},left:{source:"manual",flex:0,ext:0}}
+   shoulder:{right:{source:"manual",flex:null,ext:0},left:{source:"manual",flex:null,ext:0}},
+   elbow:{right:{source:"manual",flex:null,ext:0},left:{source:"manual",flex:null,ext:0}},
+   wrist:{right:{source:"manual",flex:null,ext:0},left:{source:"manual",flex:null,ext:0}}
  }};
 const KPOINTS=[
  ["right_hip","Cadera derecha"],["left_hip","Cadera izquierda"],
@@ -674,11 +674,11 @@ function ensureManualPosture(){
      const previous=p[kind][side];
      if(!previous || !previous.source){
        const hasKinovea=kSideHasKinovea(kind,side);
-       p[kind][side]={source:hasKinovea?"kinovea":"manual",kinoveaFileId:hasKinovea?kKinoveaFileId(kind,side):null,flex:0,ext:0,...(previous||{})};
+       p[kind][side]={source:hasKinovea?"kinovea":"manual",kinoveaFileId:hasKinovea?kKinoveaFileId(kind,side):null,flex:null,ext:0,...(previous||{})};
      }else{
-       p[kind][side]={source:previous.source==="kinovea"?"kinovea":"manual",kinoveaFileId:previous.source==="kinovea"?(previous.kinoveaFileId||kKinoveaFileId(kind,side)):null,flex:0,ext:0,...previous};
+       p[kind][side]={source:previous.source==="kinovea"?"kinovea":"manual",kinoveaFileId:previous.source==="kinovea"?(previous.kinoveaFileId||kKinoveaFileId(kind,side)):null,flex:null,ext:0,...previous};
      }
-     p[kind][side].flex=kNum(p[kind][side].flex,0);
+     p[kind][side].flex=p[kind][side].flex==null||p[kind][side].flex===""?null:kNum(p[kind][side].flex,0);
      p[kind][side].ext=kNum(p[kind][side].ext,0);
    });
  });
@@ -916,7 +916,7 @@ function kManualControls(kind,side,threshold){
  const criterion=kind==="shoulder"?"Flexión ≥80° o abducción ≥80° o extensión >20°":kind==="elbow"?(p.source==="kinovea"?"Flexo-extensión proyectada >60° (Kinovea); prono-supinación: evaluación manual":"Flexo-extensión >60° o prono-supinación >60°"):(p.source==="kinovea"?"Flexión/extensión proyectada >45° (vista lateral)":"Flexión/extensión >45° o desviación radial >15° / ulnar >20°");
  const scoreLabel=kind==="shoulder"?"Puntuación hombro":kind==="elbow"?"Puntuación codo":"Puntuación muñeca";
  const scoreId="postureSideScore_"+kind+"_"+side;
- return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · no evaluable (ver aviso)":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':(kManualDuration()>0?'max="'+kManualDuration()+'" ':'')+'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+fmt(p.flex,2).replace(",",".")+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+fmt(kPostureSideScore(kind,side),2)+'</output></div></div></fieldset>';
+ return '<fieldset class="manual-posture-box paired-posture-side"><legend>'+label+' · origen del dato</legend><label class="paired-source-row">Fuente<select data-posture-source="'+kind+'" data-posture-side="'+side+'"><option value="kinovea" '+(p.source==="kinovea"?"selected":"")+' '+(!canK?"disabled":"")+'>Kinovea'+(availability.state==="none"?" · no disponible":availability.state==="partial"?" · no evaluable (ver aviso)":"")+'</option><option value="manual" '+(p.source==="manual"?"selected":"") +'>Manual</option></select></label><div class="manual-posture-fields paired-manual-row" '+(p.source==="manual"?"":"hidden")+'><label>Tiempo en postura forzada <span class="postura-unidad">'+unidad+'</span><input type="number" min="0" step="0.1" '+(mode==="porcentaje"?'max="100" placeholder="%"':(kManualDuration()>0?'max="'+kManualDuration()+'" ':'')+'placeholder="s"')+' title="'+unidad+'" data-manual-posture="'+kind+'" data-manual-side="'+side+'" data-manual-field="flex" value="'+(p.flex==null?"":fmt(p.flex,2).replace(",","."))+'"></label></div><div class="notice paired-criterion-row">'+criterion+'</div><div class="result-grid one-column posture-side-score"><div><span>'+scoreLabel+'</span><output id="'+scoreId+'">'+fmt(kPostureSideScore(kind,side),2)+'</output></div></div></fieldset>';
 }
 function initPostureInputMode(){
  const el=document.getElementById("postureModo");if(!el)return;
@@ -967,7 +967,7 @@ function kPanel(kind,title,defaultThreshold){
  box.querySelectorAll("[data-manual-posture]").forEach(input=>{
  const updateManualPosture=()=>{
    const p=ensureManualPosture()[kind][input.dataset.manualSide];
-   p[input.dataset.manualField]=Math.max(0,kNum(input.value,0));
+   p[input.dataset.manualField]=input.value===""?null:Math.max(0,kNum(input.value,0));
    dirty=true;
    const result=document.getElementById(kind+"Result");
    if(result)result.innerHTML=kAnalysisRows(kind);
